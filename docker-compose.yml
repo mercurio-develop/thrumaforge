@@ -1,0 +1,35 @@
+services:
+  thrumaforge:
+    build: .
+    container_name: thrumaforge
+    ports:
+      - "3000:3000"
+    volumes:
+      # Music library — read-only mount (set MUSIC_PATH in .env)
+      - ${MUSIC_PATH:-/mnt/music}:${MUSIC_PATH:-/mnt/music}:ro
+      # SQLite database — persisted on host (all 3 WAL files needed)
+      - ./music.db:/app/music.db
+      - ./music.db-shm:/app/music.db-shm
+      - ./music.db-wal:/app/music.db-wal
+      # Artist thumbnails uploaded via the app
+      - ./public/images/artists:/app/public/images/artists
+    environment:
+      - NODE_ENV=production
+      - APP_SECRET=${APP_SECRET}
+      - APP_PASSWORD=${APP_PASSWORD}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - thrumaforge

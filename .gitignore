@@ -13,6 +13,19 @@
 # testing
 /coverage
 
+# uploads
+/public/covers/
+/public/images/artists/
+
+# database
+music.db
+music.db-shm
+music.db-wal
+
+# python
+__pycache__/
+venv/
+
 # next.js
 /.next/
 /out/

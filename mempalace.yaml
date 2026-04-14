@@ -1,0 +1,35 @@
+wing: music_tracker
+rooms:
+- name: lib
+  description: Files from lib/
+  keywords:
+  - lib
+  - lib
+- name: app
+  description: Files from app/
+  keywords:
+  - app
+  - app
+- name: public
+  description: Files from public/
+  keywords:
+  - public
+  - public
+- name: frontend
+  description: Files from components/
+  keywords:
+  - frontend
+  - components
+- name: features
+  description: Files from features/
+  keywords:
+  - features
+  - features
+- name: backend
+  description: Files from api/
+  keywords:
+  - backend
+  - api
+- name: general
+  description: Files that don't fit other rooms
+  keywords: []

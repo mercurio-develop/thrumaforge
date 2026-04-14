@@ -1,0 +1,90 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createReadStream, existsSync } from "fs";
+import { writeFile, mkdir, unlink } from "fs/promises";
+import { getArtist } from "@/features/artist/queries/get-artist";
+import { getDb } from "@/lib/db";
+import path from "path";
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const artistId = parseInt(id, 10);
+  if (isNaN(artistId)) {
+    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  }
+
+  const artist = getArtist(artistId);
+  if (!artist?.thumbnail_path) {
+    return NextResponse.json({ error: "No thumbnail" }, { status: 404 });
+  }
+
+  const ext = path.extname(artist.thumbnail_path).slice(1).toLowerCase();
+  const mimeMap: Record<string, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+  };
+  const contentType = mimeMap[ext] ?? "image/jpeg";
+
+  const stream = createReadStream(artist.thumbnail_path);
+  const webStream = new ReadableStream({
+    start(controller) {
+      stream.on("data", (chunk) => controller.enqueue(chunk));
+      stream.on("end", () => controller.close());
+      stream.on("error", (e) => controller.error(e));
+    },
+    cancel() {
+      stream.destroy();
+    },
+  });
+
+  return new NextResponse(webStream, {
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": "public, max-age=86400",
+    },
+  });
+}
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const artistId = parseInt(id, 10);
+  if (isNaN(artistId)) return NextResponse.json({ error: "invalid id" }, { status: 400 });
+
+  const db = getDb();
+  const artist = db.prepare("SELECT id, thumbnail_path FROM artists WHERE id = ?").get(artistId) as
+    | { id: number; thumbnail_path: string | null }
+    | undefined;
+  if (!artist) return NextResponse.json({ error: "not found" }, { status: 404 });
+
+  const formData = await req.formData().catch(() => null);
+  const file = formData?.get("file") as File | null;
+  if (!file?.size) return NextResponse.json({ error: "no file" }, { status: 400 });
+
+  const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase();
+  if (!["jpg", "jpeg", "png", "webp"].includes(ext)) {
+    return NextResponse.json({ error: "unsupported format — jpg/png/webp only" }, { status: 415 });
+  }
+
+  const dir = path.join(process.cwd(), "public", "images", "artists");
+  await mkdir(dir, { recursive: true });
+
+  // Remove old thumbnail if it exists and extension changed
+  if (artist.thumbnail_path && existsSync(artist.thumbnail_path)) {
+    const oldExt = path.extname(artist.thumbnail_path).slice(1).toLowerCase();
+    if (oldExt !== ext) await unlink(artist.thumbnail_path).catch(() => {});
+  }
+
+  const absPath = path.join(dir, `${artistId}.${ext}`);
+  await writeFile(absPath, Buffer.from(await file.arrayBuffer()));
+
+  db.prepare("UPDATE artists SET thumbnail_path = ? WHERE id = ?").run(absPath, artistId);
+
+  return NextResponse.json({ ok: true });
+}

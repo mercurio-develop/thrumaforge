@@ -1,0 +1,59 @@
+"use client";
+
+import Link from "next/link";
+import { Music2 } from "lucide-react";
+import type { Album } from "@/lib/types";
+import { FormatBadge } from "./format-badge";
+import { AlbumPlayButton } from "./album-play-button";
+import { albumPath } from "@/paths";
+import { cn } from "@/lib/utils";
+
+export function AlbumCard({ album }: { album: Album }) {
+  const getImgSrc = () => {
+    if (!album.cover_path) return null;
+    if (!album.cover_path.includes("/") && !album.cover_path.includes("\\")) {
+      return `/covers/${album.cover_path}`;
+    }
+    return `/api/cover/${album.id}`;
+  };
+
+  const imgSrc = getImgSrc();
+
+  return (
+    <Link href={albumPath(album.id)} className="group flex flex-col gap-3">
+      <div className="aspect-square w-full rounded-2xl overflow-hidden bg-muted/30 flex items-center justify-center relative border border-primary/5 group-hover:border-primary/20 group-hover:shadow-2xl group-hover:shadow-primary/5 transition-all duration-300">
+        {imgSrc ? (
+          <img
+            src={imgSrc}
+            alt={album.title}
+            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
+          />
+        ) : (
+          <Music2 className="h-12 w-12 text-muted-foreground opacity-30 group-hover:opacity-50 transition-opacity" />
+        )}
+        {album.is_flac === 1 && (
+          <div className="absolute top-3 right-3 shadow-xl">
+            <FormatBadge format="flac" className="rounded-full px-2 py-0.5" />
+          </div>
+        )}
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
+          <AlbumPlayButton album={album} className="opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-300 shadow-2xl shadow-primary/40" />
+        </div>
+      </div>
+
+      <div className="space-y-1">
+        <p className="font-bold truncate text-sm tracking-tight group-hover:text-primary transition-colors">{album.title}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] opacity-60 truncate flex-1">
+            {album.artist_name}
+          </p>
+          {album.year && (
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] opacity-40 shrink-0">
+              {album.year}
+            </p>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}

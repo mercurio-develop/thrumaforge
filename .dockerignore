@@ -1,0 +1,11 @@
+.git
+.next
+node_modules
+venv
+music.db
+music.db-shm
+music.db-wal
+*.db-shm
+*.db-wal
+.env*
+public/images/artists
