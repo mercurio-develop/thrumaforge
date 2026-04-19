@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
   images: { unoptimized: true },
-  serverExternalPackages: ["better-sqlite3", "argon2"],
+  serverExternalPackages: ["better-sqlite3"],
   // Allow tunnel domains to access the dev server (RSC re-renders, API routes)
   allowedDevOrigins: [
     "*.lhr.life",

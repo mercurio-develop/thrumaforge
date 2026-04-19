@@ -2,8 +2,6 @@ export const homePath = () => "/";
 export const albumPath = (albumId: number) => `/albums/${albumId}`;
 export const artistPath = (artistId: number) => `/artists/${artistId}`;
 export const playlistsPath = () => "/playlists";
-export const requestsPath = () => "/requests";
-export const tavernPath = () => "/tavern";
 export const playlistPath = (playlistId: number) => `/playlists/${playlistId}`;
 
 export const apiAlbumsPath = (q?: string) =>

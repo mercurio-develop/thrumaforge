@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createReadStream, statSync } from "fs";
 import { Readable } from "stream";
-import path from "path";
 import { getTrack } from "@/features/album/queries/get-tracks";
 
 // Improved Node.js stream to Web Stream converter
@@ -48,18 +47,9 @@ export async function GET(
   }
 
   const track = getTrack(id);
-  if (!track || !track.root_path) {
-    console.error(`[STREAM] Track ${id} not found or missing root info`);
+  if (!track) {
+    console.error(`[STREAM] Track ${id} not found in DB`);
     return NextResponse.json({ error: "Track not found" }, { status: 404 });
-  }
-
-  // Path validation: Ensure the track file is within the library root
-  const absoluteRoot = path.resolve(track.root_path);
-  const absoluteFile = path.resolve(track.file_path);
-  
-  if (!absoluteFile.startsWith(absoluteRoot)) {
-    console.error(`[STREAM] Path traversal attempt blocked: ${track.file_path} for root ${track.root_path}`);
-    return NextResponse.json({ error: "Access denied" }, { status: 403 });
   }
 
   let stat;

@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Play, Monitor, Volume2, X, ListPlus, Music, Shield, Ghost, Swords, Wand2, User } from "lucide-react";
+import { Play, Monitor, Volume2, X, ListPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,7 @@ import {
 import { FormatBadge } from "./format-badge";
 import { AddToPlaylistDialog } from "@/features/playlist/components/add-to-playlist-dialog";
 import { usePlayer } from "@/features/player/context/player-context";
-import type { Track, Playlist, PlaylistTrack } from "@/lib/types";
+import type { Track, Playlist } from "@/lib/types";
 import { apiVlcPath } from "@/paths";
 import { cn } from "@/lib/utils";
 import { useIsDesktop } from "@/lib/hooks/use-is-desktop";
@@ -72,21 +72,13 @@ function TrackTitle({ title, isActive }: { title: string; isActive: boolean }) {
   );
 }
 
-const CLASS_ICONS: Record<string, any> = {
-  Bard: Music,
-  Paladin: Shield,
-  Necromancer: Ghost,
-  Rogue: Swords,
-  Wizard: Wand2,
-};
-
 export function TrackList({
   tracks,
   isFlac,
   playlists,
   context,
 }: {
-  tracks: (Track | PlaylistTrack)[];
+  tracks: Track[];
   isFlac: boolean;
   playlists: Playlist[];
   context?: { type: "album" | "playlist"; id: number; name: string };
@@ -192,27 +184,10 @@ export function TrackList({
                   </TableCell>
 
                   <TableCell className="overflow-hidden !whitespace-normal py-4 px-2 sm:px-4">
-                    <div className="flex flex-col gap-0.5">
-                      <TrackTitle title={track.title} isActive={isActive} />
-                      <div className="flex items-center gap-2">
-                        <span className="sm:hidden block text-[10px] font-black text-muted-foreground/40 uppercase tracking-widest">
-                          {track.format.toUpperCase()}
-                        </span>
-                        {context?.type === "playlist" && 'added_by_username' in track && track.added_by_username && (
-                          <div className="flex items-center gap-1.5 opacity-40 group-hover:opacity-100 transition-opacity">
-                            <div className="h-3.5 w-3.5 rounded-sm bg-primary/10 flex items-center justify-center">
-                              {(() => {
-                                const Icon = (track.added_by_character_class && CLASS_ICONS[track.added_by_character_class as string]) || User;
-                                return <Icon className="h-2.5 w-2.5 text-primary" />;
-                              })()}
-                            </div>
-                            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-                              {track.added_by_username}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    <TrackTitle title={track.title} isActive={isActive} />
+                    <span className="sm:hidden block text-[10px] font-black text-muted-foreground/40 mt-1 uppercase tracking-widest">
+                      {track.format.toUpperCase()}
+                    </span>
                   </TableCell>
 
                   <TableCell className="text-muted-foreground text-xs sm:text-sm font-bold text-right pr-6 tabular-nums">

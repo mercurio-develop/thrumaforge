@@ -2,11 +2,8 @@
 
 import { getDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/features/user/actions/get-current-user";
-import { logActivity } from "@/features/activity/actions/log-activity";
 
 export async function addTrackToPlaylist(playlistId: number, trackId: number) {
-  const user = await getCurrentUser();
   const db = getDb();
   
   try {
@@ -18,15 +15,8 @@ export async function addTrackToPlaylist(playlistId: number, trackId: number) {
     const nextPos = (maxPos?.max_pos ?? -1) + 1;
 
     db.prepare(
-      "INSERT INTO playlist_tracks (playlist_id, track_id, position, added_by_user_id) VALUES (?, ?, ?, ?)"
-    ).run(playlistId, trackId, nextPos, user?.id || null);
-
-    // Log activity
-    if (user) {
-      const track = db.prepare("SELECT title FROM tracks WHERE id = ?").get(trackId) as { title: string };
-      const playlist = db.prepare("SELECT name FROM playlists WHERE id = ?").get(playlistId) as { name: string };
-      await logActivity('added_track', `added "${track.title}" to the playlist "${playlist.name}"`, 'playlist', playlistId);
-    }
+      "INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, ?)"
+    ).run(playlistId, trackId, nextPos);
     
     revalidatePath(`/playlists/${playlistId}`);
     return { success: true };

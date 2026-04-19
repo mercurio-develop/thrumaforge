@@ -13,11 +13,6 @@ import { getArtists } from "@/features/artist/queries/get-artists";
 import { AlbumCover } from "@/features/album/components/album-cover";
 import { Toaster } from "@/components/ui/sonner";
 import { homePath, artistPath } from "@/paths";
-import { getComments } from "@/features/comments/queries/get-comments";
-import { CommentSection } from "@/features/comments/components/comment-section";
-import { getCurrentUser } from "@/features/user/actions/get-current-user";
-import { getAlbumBadges } from "@/features/badges/queries/get-album-badges";
-import { AlbumBadges } from "@/features/badges/components/album-badges";
 
 function fmtDuration(totalSec: number): string {
   const h = Math.floor(totalSec / 3600);
@@ -52,9 +47,6 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
   const tracks = getTracks(albumId);
   const trackIds = tracks.map(t => t.id);
   const playlists = getPlaylists();
-  const user = await getCurrentUser();
-  const comments = getComments('album', albumId);
-  const albumBadges = getAlbumBadges(albumId);
   
   // Fetch more artists for the move targets
   const { artists: allArtists } = getArtists(undefined, 1000);
@@ -124,13 +116,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                 {composer && <><span>•</span><span>{composer}</span></>}
               </div>
             </div>
-
-            <AlbumBadges
-              albumId={album.id}
-              initialBadges={albumBadges}
-              currentUser={user}
-            />
-
+            
             <div className="flex items-center gap-2">
               {album.is_flac === 1 && <VlcAlbumButton trackIds={trackIds} title={album.title} />}
               <MoveAlbumDialog 
@@ -154,13 +140,6 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
           isFlac={album.is_flac === 1} 
           playlists={playlists} 
           context={{ type: "album", id: album.id, name: album.title }}
-        />
-
-        <CommentSection 
-          comments={comments} 
-          targetType="album" 
-          targetId={albumId} 
-          currentUser={user} 
         />
       </main>
 

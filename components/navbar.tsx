@@ -1,41 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { ListMusic, ShieldCheck, Shield, LogOut, Users, Sparkles, Coffee, Swords, Heart, Ghost } from "lucide-react";
-
-import { homePath, playlistsPath, requestsPath, tavernPath } from "@/paths";
+import { ListMusic, ShieldCheck, Shield, LogOut, Users } from "lucide-react";
+import { homePath, playlistsPath } from "@/paths";
 import { CreateArtistDialog } from "@/features/artist/components/create-artist-dialog";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAdmin } from "@/features/admin/context/admin-context";
 import { Button } from "@/components/ui/button";
-import { getCurrentUser } from "@/features/user/actions/get-current-user";
-import { User as UserType } from "@/lib/types";
-import { LanguageSwitcher } from "./language-switcher";
-import { useTranslation } from "@/lib/i18n";
 
 const isDev = process.env.NODE_ENV === "development";
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { t } = useTranslation();
   const isHome = pathname === "/" || pathname === homePath();
   const { isAdmin, toggleAdmin } = useAdmin();
   const [mounted, setMounted] = useState(false);
   const [onlineCount, setOnlineCount] = useState(1);
-  const [user, setUser] = useState<UserType | null>(null);
   
   useEffect(() => {
     setMounted(true);
-    
-    const fetchUser = async () => {
-      const u = await getCurrentUser();
-      setUser(u);
-    };
-
-    fetchUser();
     
     // Heartbeat for online count
     const fetchOnline = async () => {
@@ -74,70 +60,19 @@ export function Navbar() {
           </Link>
           
           {mounted && (
-            <div className="hidden lg:flex items-center gap-4">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted/20 border border-border/5">
-                <div className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                </div>
-                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                  {onlineCount} {t('nav.users_online')}
-                </span>
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted/20 border border-border/5">
+              <div className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
               </div>
-
-              {user ? (
-                <div 
-                  className="flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-primary/5 border border-primary/10 group hover:border-primary/30 transition-all cursor-pointer"
-                  onClick={() => window.dispatchEvent(new CustomEvent('open-identity'))}
-                >
-                  <div className="flex flex-col items-end">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-primary/80 group-hover:text-primary">
-                      {user.username}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <span className="text-[7px] font-bold text-muted-foreground/60 uppercase italic">
-                        {user.is_anonymous ? t('nav.walking_shadows') : `${t('nav.level')} ${user.level} ${user.character_class}`}
-                      </span>
-                    </div>
-                  </div>
-                  <div className={cn(
-                    "h-7 w-7 rounded-lg flex items-center justify-center border shadow-inner group-hover:scale-110 transition-transform",
-                    user.is_anonymous ? "bg-slate-500/10 border-slate-500/20" : "bg-primary/10 border-primary/20"
-                  )}>
-                    {user.is_anonymous ? (
-                      <Ghost className="h-3.5 w-3.5 text-slate-500" />
-                    ) : (
-                      <span className="text-[10px] font-black text-primary">L{user.level}</span>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => window.dispatchEvent(new CustomEvent('open-identity'))}
-                  className="h-9 px-4 rounded-full text-[9px] font-black uppercase tracking-widest text-muted-foreground border border-dashed border-border/20 hover:border-primary/40 hover:text-primary transition-all"
-                >
-                  Who goes there?
-                </Button>
-              )}
+              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">
+                {onlineCount} {onlineCount === 1 ? 'User' : 'Users'} Online
+              </span>
             </div>
           )}
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          {mounted && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => window.dispatchEvent(new CustomEvent('open-patron'))}
-              className="h-9 w-9 rounded-full text-amber-500 hover:text-amber-400 hover:bg-amber-500/10 transition-colors opacity-60 hover:opacity-100"
-              title="Support the Forge"
-            >
-              <Heart className="h-4 w-4 fill-current" />
-            </Button>
-          )}
-
           {mounted && isDev && (
             <Button
               variant="ghost"
@@ -164,27 +99,7 @@ export function Navbar() {
                 isHome ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {t('nav.library')}
-            </Link>
-            <Link
-              href={requestsPath()}
-              className={cn(
-                "text-[9px] font-black uppercase tracking-[0.2em] transition-all flex items-center gap-2 px-4 py-2 rounded-full",
-                pathname.startsWith("/requests") ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t('nav.whispers')}</span>
-            </Link>
-            <Link
-              href={tavernPath()}
-              className={cn(
-                "text-[9px] font-black uppercase tracking-[0.2em] transition-all flex items-center gap-2 px-4 py-2 rounded-full",
-                pathname.startsWith("/tavern") ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Coffee className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t('nav.tavern')}</span>
+              Library
             </Link>
             <Link
               href={playlistsPath()}
@@ -194,17 +109,15 @@ export function Navbar() {
               )}
             >
               <ListMusic className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t('nav.playlists')}</span>
+              <span className="hidden sm:inline">Playlists</span>
             </Link>
           </div>
-
-          <LanguageSwitcher />
 
           <Button
             variant="ghost"
             size="icon"
             onClick={handleLogout}
-            title={t('nav.logout')}
+            title="Log out"
             className="h-9 w-9 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-40 hover:opacity-100"
           >
             <LogOut className="h-4 w-4" />

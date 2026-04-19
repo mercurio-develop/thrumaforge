@@ -8,9 +8,6 @@ import { playlistsPath } from "@/paths";
 import { getPlaylists } from "@/features/playlist/queries/get-playlists";
 import { PlaylistCover } from "@/features/playlist/components/playlist-cover";
 import { DeleteDialog } from "@/components/delete-dialog";
-import { getComments } from "@/features/comments/queries/get-comments";
-import { CommentSection } from "@/features/comments/components/comment-section";
-import { getCurrentUser } from "@/features/user/actions/get-current-user";
 
 interface PlaylistPageProps {
   params: Promise<{ id: string }>;
@@ -27,8 +24,6 @@ export default async function PlaylistPage({ params }: PlaylistPageProps) {
 
   const tracks = getPlaylistTracks(playlistId);
   const playlists = getPlaylists();
-  const user = await getCurrentUser();
-  const comments = getComments('playlist', playlistId);
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -74,13 +69,6 @@ export default async function PlaylistPage({ params }: PlaylistPageProps) {
           isFlac={false} 
           playlists={playlists} 
           context={{ type: "playlist", id: playlist.id, name: playlist.name }}
-        />
-
-        <CommentSection 
-          comments={comments} 
-          targetType="playlist" 
-          targetId={playlistId} 
-          currentUser={user} 
         />
       </main>
     </div>

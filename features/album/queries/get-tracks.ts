@@ -14,16 +14,7 @@ export function getTracks(albumId: number): Track[] {
     .all(albumId) as Track[];
 }
 
-export function getTrack(trackId: number): (Track & { root_path?: string }) | null {
+export function getTrack(trackId: number): Track | null {
   const db = getDb();
-  return (
-    (db.prepare(`
-      SELECT t.*, l.root_path, ar.name as artist_name
-      FROM tracks t
-      JOIN albums al ON t.album_id = al.id
-      JOIN libraries l ON al.library_id = l.id
-      JOIN artists ar ON al.artist_id = ar.id
-      WHERE t.id = ?
-    `).get(trackId) as (Track & { root_path?: string }) | undefined) ?? null
-  );
+  return (db.prepare("SELECT * FROM tracks WHERE id = ?").get(trackId) as Track | undefined) ?? null;
 }

@@ -1,17 +1,14 @@
 "use client";
 
-// The Front Gate of Thrumaforge
 import { useState } from "react";
 import { LockKeyhole, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useTranslation } from "@/lib/i18n";
 
 export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { t } = useTranslation();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,11 +24,10 @@ export default function LoginPage() {
       if (res.ok) {
         window.location.href = "/";
       } else {
-        const data = await res.json();
-        setError(data.error || "The incantation failed");
+        setError("Invalid password");
       }
     } catch (err) {
-      setError("A shadow has fallen over the gate");
+      setError("An error occurred");
     } finally {
       setLoading(false);
     }
@@ -48,27 +44,24 @@ export default function LoginPage() {
             <span className="text-4xl font-black mb-1.5">ᚦ</span>
           </div>
           <div className="text-center space-y-2">
-            <h1 className="text-4xl font-black tracking-tighter uppercase italic">{t('login.title')}</h1>
+            <h1 className="text-4xl font-black tracking-tighter uppercase italic">Thrumaforge</h1>
             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-60 flex items-center justify-center gap-2">
               <LockKeyhole className="h-3 w-3" />
-              {t('login.subtitle')}
+              Private Music Library
             </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-4">
-            <div className="relative">
-              <Input
-                type="password"
-                placeholder={t('login.gate_password')}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoFocus
-                className="h-14 text-center tracking-[0.3em] text-xl font-bold bg-muted/30 border-primary/10 rounded-2xl focus-visible:ring-primary/20 transition-all shadow-inner"
-              />
-            </div>
-            
+          <div className="space-y-3">
+            <Input
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoFocus
+              className="h-14 text-center tracking-[0.3em] text-xl font-bold bg-muted/30 border-primary/10 rounded-2xl focus-visible:ring-primary/20 transition-all shadow-inner"
+            />
             {error && (
               <p className="text-[10px] font-black uppercase tracking-widest text-destructive text-center animate-shake">{error}</p>
             )}
@@ -78,16 +71,16 @@ export default function LoginPage() {
             className="w-full h-14 rounded-full text-[11px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
             disabled={loading || !password}
           >
-            {loading ? t('login.verifying') : (
+            {loading ? "Verifying..." : (
               <span className="flex items-center gap-2">
-                {t('login.access_library')} <ArrowRight className="h-4 w-4" />
+                Access Library <ArrowRight className="h-4 w-4" />
               </span>
             )}
           </Button>
         </form>
         
         <p className="text-[9px] font-black uppercase tracking-[0.4em] text-muted-foreground opacity-20 text-center pt-8">
-          {t('login.copyright')}
+          &copy; 2026 THRUMAFORGE AUDIO
         </p>
       </div>
     </div>

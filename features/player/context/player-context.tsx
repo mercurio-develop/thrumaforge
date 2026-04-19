@@ -46,22 +46,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [isLooping, setIsLooping] = useState(false);
   const [volume, setVolumeState] = useState(1);
   const [context, setContext] = useState<{ type: "album" | "playlist"; id: number; name: string } | null>(null);
-  const lastLoggedTrackRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (currentTrack && isPlaying && lastLoggedTrackRef.current !== currentTrack.id) {
-      lastLoggedTrackRef.current = currentTrack.id;
-      fetch("/api/activity", {
-        method: "POST",
-        body: JSON.stringify({
-          action: "listened_to",
-          message: `is listening to "${currentTrack.title}" by ${currentTrack.artist_name || "Unknown Artist"}`,
-          targetType: "track",
-          targetId: currentTrack.id
-        })
-      }).catch(() => {});
-    }
-  }, [currentTrack, isPlaying]);
 
   const toggleLoop = useCallback(() => {
     setIsLooping(prev => !prev);
