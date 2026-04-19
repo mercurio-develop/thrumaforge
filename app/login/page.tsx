@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
-const CLASSES = ["Bard", "Paladin", "Oracle", "Seeker", "Archivist", "Champion"] as const;
-const RACES = ["Elf", "Human", "Dwarf", "Half-Orc", "Gnome", "Halfling", "Tiefling", "Dragonborn", "Lich"] as const;
+const CLASSES = ["Bard", "Warlock", "Paladin", "Ranger", "Wizard", "Rogue"] as const;
+const RACES = ["Human", "High Elf", "Drow", "Dwarf", "Halfling", "Half-Orc", "Tiefling", "Dragonborn", "Aasimar"] as const;
 
 function randomFrom<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
