@@ -9,7 +9,7 @@ export const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 export function signSession(): string {
   const secret = process.env.APP_SECRET;
   if (!secret) throw new Error("APP_SECRET not set");
-  return createHmac("sha256", secret).update(SESSION_VALUE).digest("hex");
+  return createHmac("sha256", secret).update(`${SESSION_VALUE}:${SESSION_VERSION}`).digest("hex");
 }
 
 export function verifySession(token: string): boolean {
