@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ListMusic, ShieldCheck, Shield, LogOut, Users } from "lucide-react";
-import { homePath, playlistsPath } from "@/paths";
+import { ListMusic, ShieldCheck, Shield, LogOut, Sparkles } from "lucide-react";
+import { homePath, playlistsPath, requestsPath } from "@/paths";
 import { CreateArtistDialog } from "@/features/artist/components/create-artist-dialog";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -110,6 +110,16 @@ export function Navbar() {
             >
               <ListMusic className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Playlists</span>
+            </Link>
+            <Link
+              href={requestsPath()}
+              className={cn(
+                "text-[9px] font-black uppercase tracking-[0.2em] transition-all flex items-center gap-2 px-4 py-2 rounded-full",
+                pathname.startsWith("/requests") ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Oracle</span>
             </Link>
           </div>
 

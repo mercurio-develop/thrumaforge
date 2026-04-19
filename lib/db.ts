@@ -82,6 +82,46 @@ export function getDb(): Database.Database {
       CREATE INDEX IF NOT EXISTS idx_albums_artist    ON albums(artist_id);
       CREATE INDEX IF NOT EXISTS idx_tracks_album     ON tracks(album_id);
       CREATE INDEX IF NOT EXISTS idx_albums_is_flac   ON albums(is_flac);
+
+      CREATE TABLE IF NOT EXISTS users (
+        id               INTEGER PRIMARY KEY,
+        username         TEXT NOT NULL UNIQUE,
+        email            TEXT UNIQUE,
+        password_hash    TEXT,
+        character_class  TEXT,
+        race             TEXT,
+        is_anonymous     INTEGER NOT NULL DEFAULT 1,
+        xp               INTEGER NOT NULL DEFAULT 0,
+        level            INTEGER NOT NULL DEFAULT 1,
+        created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS activity_log (
+        id          INTEGER PRIMARY KEY,
+        user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        action      TEXT NOT NULL,
+        target_type TEXT,
+        target_id   INTEGER,
+        message     TEXT NOT NULL,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS requests (
+        id          INTEGER PRIMARY KEY,
+        user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        type        TEXT NOT NULL CHECK(type IN ('album', 'artist')),
+        title       TEXT NOT NULL,
+        artist_name TEXT,
+        status      TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'manifested', 'rejected')),
+        created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS request_votes (
+        request_id  INTEGER NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+        user_id     INTEGER NOT NULL REFERENCES users(id)    ON DELETE CASCADE,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY(request_id, user_id)
+      );
     `);
   }
   return db;

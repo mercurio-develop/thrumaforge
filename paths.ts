@@ -3,6 +3,7 @@ export const albumPath = (albumId: number) => `/albums/${albumId}`;
 export const artistPath = (artistId: number) => `/artists/${artistId}`;
 export const playlistsPath = () => "/playlists";
 export const playlistPath = (playlistId: number) => `/playlists/${playlistId}`;
+export const requestsPath = () => "/requests";
 
 export const apiAlbumsPath = (q?: string) =>
   q ? `/api/albums?q=${encodeURIComponent(q)}` : "/api/albums";
