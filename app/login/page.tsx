@@ -89,19 +89,6 @@ function LoginContent() {
               <>Who walks these halls?</>
             )}
           </p>
-          {step === "identity" && (
-            <button
-              type="button"
-              onClick={async () => {
-                await fetch("/api/auth/logout", { method: "POST" });
-                setStep("gate");
-                setPassword("");
-              }}
-              className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/30 hover:text-muted-foreground transition-colors"
-            >
-              ← wrong door? reset
-            </button>
-          )}
         </div>
       </div>
 
