@@ -1,12 +1,9 @@
 import { getRequests } from "@/features/requests/queries/get-requests";
-import { getCurrentHero } from "@/lib/server/auth";
 import { RequestList } from "@/features/requests/components/request-list";
-import { CreateRequestDialog } from "@/features/requests/components/create-request-dialog";
 import { Sparkles, ScrollText } from "lucide-react";
 
 export default async function RequestsPage() {
-  const user = await getCurrentHero();
-  const requests = getRequests(user?.id);
+  const requests = getRequests();
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10 space-y-8">
@@ -24,10 +21,8 @@ export default async function RequestsPage() {
               Speak your wish — the forge may answer
             </p>
           </div>
-          <CreateRequestDialog />
         </div>
 
-        {/* Stats bar */}
         {requests.length > 0 && (
           <div className="flex items-center gap-4 px-4 py-3 rounded-2xl bg-muted/20 border border-primary/5">
             <div className="flex items-center gap-2">
