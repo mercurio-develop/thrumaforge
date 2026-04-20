@@ -72,7 +72,26 @@ export async function POST(
     return NextResponse.json({ error: "unsupported format — jpg/png/webp only" }, { status: 415 });
   }
 
-  const dir = path.join(process.cwd(), "public", "images", "artists");
+  // Derive artist folder from a track path, fallback to library root, then public/
+  const trackRow = db
+    .prepare(`
+      SELECT t.file_path, l.root_path, ar.name AS artist_name
+      FROM tracks t
+      JOIN albums al ON al.id = t.album_id
+      JOIN artists ar ON ar.id = al.artist_id
+      JOIN libraries l ON l.id = al.library_id
+      WHERE ar.id = ?
+      LIMIT 1
+    `)
+    .get(artistId) as { file_path: string; root_path: string; artist_name: string } | undefined;
+
+  let dir: string;
+  if (trackRow) {
+    // Go up two levels: track → album dir → artist dir
+    dir = path.dirname(path.dirname(trackRow.file_path));
+  } else {
+    dir = path.join(process.cwd(), "public", "images", "artists");
+  }
   await mkdir(dir, { recursive: true });
 
   // Remove old thumbnail if it exists and extension changed
@@ -81,7 +100,7 @@ export async function POST(
     if (oldExt !== ext) await unlink(artist.thumbnail_path).catch(() => {});
   }
 
-  const absPath = path.join(dir, `${artistId}.${ext}`);
+  const absPath = path.join(dir, `artist.${ext}`);
   await writeFile(absPath, Buffer.from(await file.arrayBuffer()));
 
   db.prepare("UPDATE artists SET thumbnail_path = ? WHERE id = ?").run(absPath, artistId);

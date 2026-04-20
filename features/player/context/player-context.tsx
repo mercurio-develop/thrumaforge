@@ -31,6 +31,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const initialProgressRef = useRef<number>(0);
   const lastSaveRef = useRef<number>(0);
+  const progressRef = useRef<number>(0);
   const playRequestRef = useRef<number>(0);
   const nextTrackRef = useRef<() => void>(() => {});
   const intendedTrackIdRef = useRef<number | null>(null);
@@ -188,6 +189,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const handleTimeUpdate = () => {
       setProgress(prev => {
         if (Math.abs(audio.currentTime - prev) < 0.25) return prev;
+        progressRef.current = audio.currentTime;
         return audio.currentTime;
       });
     };
@@ -274,35 +276,27 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Persist state
+  // Persist state — progress read from ref to avoid running every 0.25s
   useEffect(() => {
-    if (queue.length > 0) {
-      const now = Date.now();
-      const shouldSave = now - lastSaveRef.current > 2000 || !isPlaying;
-      
-      if (shouldSave) {
-        console.log("[PLAYER] Saving state to localStorage", { 
-          queueLength: queue.length, 
-          currentIndex, 
-          trackId: currentTrack?.id,
-          progress, 
-          isPlaying 
-        });
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            queue,
-            currentIndex,
-            progress,
-            isLooping,
-            volume,
-            context,
-          })
-        );
-        lastSaveRef.current = now;
+    if (queue.length === 0) return;
+
+    const save = () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          queue, currentIndex, progress: progressRef.current,
+          isLooping, volume, context,
+        }));
+        lastSaveRef.current = Date.now();
+      } catch (e) {
+        console.warn("[PLAYER] Failed to save state to localStorage:", e);
       }
-    }
-  }, [queue, currentIndex, currentTrack, progress, isPlaying, isLooping, volume, context]);
+    };
+
+    save(); // immediate save on any meaningful state change
+    if (!isPlaying) return;
+    const id = setInterval(save, 5000); // periodic save while playing
+    return () => clearInterval(id);
+  }, [queue, currentIndex, currentTrack, isPlaying, isLooping, volume, context]);
 
   // Unified effect — src change + playback
   useEffect(() => {

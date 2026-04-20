@@ -93,7 +93,8 @@ export function TrackPlayer() {
   const seekBar = (
     <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground w-full group">
       <span className="w-10 text-right tabular-nums opacity-60 group-hover:opacity-100 transition-opacity">{fmtTime(progress)}</span>
-      <div className="relative flex-1 flex items-center h-4">
+      {/* Taller hit area wrapper improves mobile touch accuracy */}
+      <div className="relative flex-1 flex items-center h-8">
         <input
           ref={rangeRef}
           type="range"
@@ -101,14 +102,18 @@ export function TrackPlayer() {
           min={0}
           max={duration || 100}
           step={0.1}
-          onPointerDown={() => { seekingRef.current = true; }}
+          onPointerDown={(e) => {
+            seekingRef.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
           onPointerUp={(e) => {
             const val = parseFloat(e.currentTarget.value);
             if (isFinite(val)) seek(val);
             seekingRef.current = false;
           }}
+          style={{ touchAction: "none", fontSize: "16px" }}
           className={cn(
-            "w-full h-[3px] rounded-full cursor-pointer accent-primary bg-zinc-800 transition-all appearance-none",
+            "absolute inset-x-0 w-full h-2 rounded-full cursor-pointer accent-primary bg-zinc-800 transition-all appearance-none",
             isTransitioning ? "opacity-30 pointer-events-none" : "opacity-100"
           )}
         />
