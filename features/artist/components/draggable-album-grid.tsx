@@ -142,13 +142,6 @@ export function DraggableAlbumGrid({ albums, allArtists, currentArtistId }: Drag
                       alt={artist.name}
                       className="object-cover w-full h-full"
                     />
-                  ) : artist.cover_path && !artist.cover_path.includes("/") && !artist.cover_path.includes("\\") ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`/covers/${artist.cover_path}`}
-                      alt={artist.name}
-                      className="object-cover w-full h-full"
-                    />
                   ) : artist.cover_album_id && artist.cover_path ? (
                     // Fallback to API only if we have reason to believe a cover exists
                     // eslint-disable-next-line @next/next/no-img-element

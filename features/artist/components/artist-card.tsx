@@ -14,9 +14,6 @@ export function ArtistCard({ artist }: { artist: ArtistSummary }) {
   const getImgSrc = () => {
     if (artist.thumbnail_path) return `/api/artists/${artist.id}/thumbnail`;
     if (artist.cover_path) {
-      if (!artist.cover_path.includes("/") && !artist.cover_path.includes("\\")) {
-        return `/covers/${artist.cover_path}`;
-      }
       return `/api/cover/${artist.cover_album_id}`;
     }
     return null;

@@ -14,9 +14,6 @@ export function AlbumCard({ album }: { album: Album }) {
   const isDesktop = useIsDesktop();
   const getImgSrc = () => {
     if (!album.cover_path) return null;
-    if (!album.cover_path.includes("/") && !album.cover_path.includes("\\")) {
-      return `/covers/${album.cover_path}`;
-    }
     return `/api/cover/${album.id}`;
   };
 

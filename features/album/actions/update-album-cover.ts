@@ -45,11 +45,7 @@ export async function updateAlbumCover(albumId: number, formData: FormData) {
       savePath = path.join(albumDir, "album.jpg");
       dbValue = savePath;
     } else {
-      // Last resort: public/covers
-      const fileName = `album_${albumId}.jpg`;
-      savePath = path.join(process.cwd(), "public", "covers", fileName);
-      dbValue = fileName;
-      await fs.mkdir(path.dirname(savePath), { recursive: true });
+      throw new Error("Unable to determine album directory to save cover");
     }
 
     await writeFile(savePath, buffer);

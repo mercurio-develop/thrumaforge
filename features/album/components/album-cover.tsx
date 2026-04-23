@@ -48,14 +48,7 @@ export function AlbumCover({
 
   const getImgSrc = () => {
     if (!coverPath) return null;
-    let url = "";
-    // If it's a direct filename (migrated), serve from public/covers
-    if (!coverPath.includes("/") && !coverPath.includes("\\")) {
-      url = `/covers/${coverPath}`;
-    } else {
-      // Fallback to API for legacy absolute paths
-      url = `/api/cover/${albumId}`;
-    }
+    let url = `/api/cover/${albumId}`;
     return timestamp ? `${url}?t=${timestamp}` : url;
   };
 

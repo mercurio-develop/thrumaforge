@@ -185,7 +185,7 @@ export function AddAlbumDialog({ artistId }: AddAlbumDialogProps) {
                       >
                         <div className="h-12 w-12 shrink-0 rounded-xl bg-zinc-900 flex items-center justify-center overflow-hidden border border-white/5 shadow-lg group-hover:scale-105 transition-transform">
                           {album.cover_path ? (
-                            <img src={album.cover_path.includes('/') ? `/api/cover/${album.id}` : `/covers/${album.cover_path}`} alt="" className="w-full h-full object-cover" />
+                            <img src={`/api/cover/${album.id}`} alt="" className="w-full h-full object-cover" />
                           ) : (
                             <Disc className="h-6 w-6 text-primary opacity-30" />
                           )}

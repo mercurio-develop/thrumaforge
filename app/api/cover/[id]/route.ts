@@ -19,13 +19,7 @@ export async function GET(
     return NextResponse.json({ error: "No cover" }, { status: 404 });
   }
 
-  // Handle both absolute paths (legacy) and relative paths (new)
-  let fullPath = album.cover_path;
-  if (!path.isAbsolute(fullPath)) {
-    fullPath = path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "covers", fullPath);
-  }
-
-  if (!createReadStream) return NextResponse.json({ error: "FS error" }, { status: 500 });
+  const fullPath = album.cover_path;
 
   const ext = path.extname(fullPath).slice(1).toLowerCase();
   const mimeMap: Record<string, string> = {
