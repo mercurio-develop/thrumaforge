@@ -49,7 +49,7 @@ export function ArtistFilters({ availableGenres }: ArtistFiltersProps) {
   };
 
   return (
-    <div className="flex flex-col gap-6 mb-10">
+    <div className="flex flex-col gap-6 mb-10 sticky top-[64px] z-20 bg-background/95 backdrop-blur-xl py-4 -mx-4 px-4 border-b border-primary/5">
       <div className="flex flex-wrap items-center gap-4">
         <div className="relative flex-1 min-w-[280px] group">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors z-10" />
@@ -77,7 +77,7 @@ export function ArtistFilters({ availableGenres }: ArtistFiltersProps) {
             {[
               { id: "name_asc", label: "A-Z" },
               { id: "recent", label: "NEW" },
-              { id: "albums_desc", label: "TOP" }
+              { id: "plays_desc", label: "TOP" }
             ].map((s) => (
               <Button
                 key={s.id}

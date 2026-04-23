@@ -2,34 +2,60 @@ import { NextRequest, NextResponse } from "next/server";
 import { createReadStream, statSync } from "fs";
 import { Readable } from "stream";
 import { getTrack } from "@/features/album/queries/get-tracks";
+import { isGateCleared } from "@/lib/server/auth";
 
-// Improved Node.js stream to Web Stream converter
+// Robust Node.js stream to Web Stream converter
 function nodeToWeb(nodeStream: any) {
   if (typeof (Readable as any).toWeb === "function") {
     return (Readable as any).toWeb(nodeStream);
   }
+  
+  let isClosed = false;
+  
   return new ReadableStream({
     start(controller) {
-      nodeStream.on("data", (chunk: any) => {
+      const handleData = (chunk: any) => {
+        if (isClosed) return;
         try {
           controller.enqueue(new Uint8Array(chunk));
         } catch (e) {
-          // Controller might already be closed
+          isClosed = true;
+          cleanup();
         }
-      });
-      nodeStream.on("end", () => {
+      };
+
+      const handleEnd = () => {
+        if (isClosed) return;
+        isClosed = true;
         try {
           controller.close();
         } catch (e) {}
-      });
-      nodeStream.on("error", (err: any) => {
+        cleanup();
+      };
+
+      const handleError = (err: any) => {
+        if (isClosed) return;
+        isClosed = true;
         console.error("[STREAM] Node stream error:", err);
         try {
           controller.error(err);
         } catch (e) {}
-      });
+        cleanup();
+      };
+
+      const cleanup = () => {
+        nodeStream.removeListener("data", handleData);
+        nodeStream.removeListener("end", handleEnd);
+        nodeStream.removeListener("error", handleError);
+        nodeStream.destroy();
+      };
+
+      nodeStream.on("data", handleData);
+      nodeStream.on("end", handleEnd);
+      nodeStream.on("error", handleError);
     },
     cancel() {
+      isClosed = true;
       nodeStream.destroy();
     },
   });
@@ -39,6 +65,10 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ trackId: string }> }
 ) {
+  if (!(await isGateCleared())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { trackId } = await params;
   const id = parseInt(trackId, 10);
 

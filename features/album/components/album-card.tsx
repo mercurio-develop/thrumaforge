@@ -8,7 +8,10 @@ import { AlbumPlayButton } from "./album-play-button";
 import { albumPath } from "@/paths";
 import { cn } from "@/lib/utils";
 
+import { useIsDesktop } from "@/lib/hooks/use-is-desktop";
+
 export function AlbumCard({ album }: { album: Album }) {
+  const isDesktop = useIsDesktop();
   const getImgSrc = () => {
     if (!album.cover_path) return null;
     if (!album.cover_path.includes("/") && !album.cover_path.includes("\\")) {
@@ -37,7 +40,10 @@ export function AlbumCard({ album }: { album: Album }) {
           </div>
         )}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
-          <AlbumPlayButton album={album} className="opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-300 shadow-2xl shadow-primary/40" />
+          <AlbumPlayButton album={album} className={cn(
+            "transition-all duration-300 shadow-2xl shadow-primary/40",
+            isDesktop ? "opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100" : "opacity-100 scale-90"
+          )} />
         </div>
       </div>
 

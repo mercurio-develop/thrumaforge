@@ -51,37 +51,31 @@ export interface PlaylistTrack extends Track {
 }
 
 export interface User {
-  id: number;
+  id: string;
   username: string;
   email: string | null;
   password_hash: string | null;
-  character_class: string | null;
-  race: string | null;
-  is_anonymous: number;
-  xp: number;
-  level: number;
   created_at: string;
+  isAdmin?: boolean;
 }
 
 export interface AlbumRequest {
   id: number;
-  user_id: number;
+  user_id: string;
   type: "album" | "artist";
   title: string;
   artist_name: string | null;
   status: "pending" | "manifested" | "rejected";
   created_at: string;
   username?: string;
-  character_class?: string | null;
   votes?: number;
   has_voted?: number;
 }
 
 export interface ActivityItem {
   id: number;
-  user_id: number;
+  user_id: string;
   username: string;
-  character_class: string | null;
   action: string;
   target_type: string | null;
   target_id: number | null;

@@ -11,7 +11,7 @@ export default async function PlaylistsPage() {
 
   return (
     <div className="min-h-screen bg-background pb-32">
-      <header className="border-b border-primary/5 bg-background/80 backdrop-blur-xl sticky top-0 z-40">
+      <header className="border-b border-primary/5 bg-background/80 backdrop-blur-xl sticky top-[64px] z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <Link
             href={homePath()}

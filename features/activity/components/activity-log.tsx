@@ -19,7 +19,7 @@ function actionVerb(action: string): string {
   }
 }
 
-export async function ScrollOfDeeds() {
+export async function ActivityLog() {
   const items = getRecentActivity(15);
   if (items.length === 0) return null;
 
@@ -30,9 +30,6 @@ export async function ScrollOfDeeds() {
           <div className="flex-1 min-w-0">
             <span className="text-[11px] text-muted-foreground">
               <span className="font-bold text-foreground">{item.username}</span>
-              {item.character_class && (
-                <span className="text-primary/60"> the {item.character_class}</span>
-              )}
               {" "}{item.message}
             </span>
           </div>

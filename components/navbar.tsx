@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ListMusic, ShieldCheck, Shield, LogOut, Sparkles } from "lucide-react";
+import {ListMusic, ShieldCheck, Shield, LogOut, Music, ClipboardList} from "lucide-react";
 import { homePath, playlistsPath, requestsPath } from "@/paths";
 import { CreateArtistDialog } from "@/features/artist/components/create-artist-dialog";
 import { usePathname, useRouter } from "next/navigation";
@@ -52,7 +52,7 @@ export function Navbar() {
         <div className="flex items-center gap-6">
           <Link href={homePath()} className="flex items-center gap-3 group shrink-0">
             <div className="bg-primary text-primary-foreground h-10 w-10 rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center rotate-[-5deg] group-hover:rotate-0 group-hover:scale-110 transition-all duration-500">
-              <span className="text-2xl font-black mb-1">ᚦ</span>
+              <Music className="h-6 w-6" />
             </div>
             <span className="text-2xl font-black tracking-tighter uppercase italic transition-colors group-hover:text-primary">
               Thrumaforge
@@ -73,15 +73,30 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          {mounted && isDev && (
+          {mounted && isAdmin && (
+            <>
+              <Link href="/admin" className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-all">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span className="text-[9px] font-black uppercase tracking-widest">Dashboard</span>
+              </Link>
+              <button 
+                onClick={toggleAdmin}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/20 animate-in fade-in zoom-in duration-300 hover:scale-105 transition-transform cursor-pointer"
+              >
+                <span className="text-[9px] font-black uppercase tracking-widest">Exit Admin</span>
+              </button>
+            </>
+          )}
+
+          {mounted && !isAdmin && (
             <Button
               variant="ghost"
               size="icon"
+              title="Enter admin mode"
               onClick={toggleAdmin}
-              title={isAdmin ? "Exit admin mode" : "Enter admin mode"}
-              className={cn("h-9 w-9 rounded-full transition-all", isAdmin ? "text-primary bg-primary/5 shadow-inner" : "text-muted-foreground opacity-40 hover:opacity-100")}
+              className="h-9 w-9 rounded-full text-muted-foreground opacity-40 hover:opacity-100 transition-all hover:bg-primary/5 hover:text-primary"
             >
-              {isAdmin ? <ShieldCheck className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+              <Shield className="h-4 w-4" />
             </Button>
           )}
 
@@ -118,8 +133,8 @@ export function Navbar() {
                 pathname.startsWith("/requests") ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Oracle</span>
+              <ClipboardList className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Requests</span>
             </Link>
           </div>
 

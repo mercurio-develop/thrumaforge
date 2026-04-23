@@ -27,10 +27,11 @@ export default async function PlaylistPage({ params }: PlaylistPageProps) {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <header className="border-b bg-background/95 backdrop-blur sticky top-0 z-40">
+      <header className="border-b bg-background/95 backdrop-blur sticky top-[64px] z-40">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4">
           <Link
             href={playlistsPath()}
+            scroll={false}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />

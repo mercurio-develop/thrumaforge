@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { getArtists } from "@/features/artist/queries/get-artists";
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/server/auth";
 
 export function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
@@ -23,6 +24,12 @@ export function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
+  try {
+    await requireAdmin();
+  } catch (err) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const body = await req.json().catch(() => ({}));
   const name = String(body.name ?? "").trim();
   if (!name) return NextResponse.json({ error: "name required" }, { status: 400 });

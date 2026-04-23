@@ -130,13 +130,14 @@ export function TrackPlayer() {
         <ChevronDown className="h-4 w-4" />
       </Button>
 
+      {/* Mobile Player */}
       <div className="md:hidden px-6 pt-4 pb-6 space-y-4">
         <div className="flex items-center gap-4 min-w-0 pr-8">
-          <div className="h-11 w-11 rounded-xl bg-zinc-900 flex items-center justify-center shrink-0 border border-primary/10 overflow-hidden shadow-xl">
-            <Music2 className="h-5 w-5 text-primary opacity-50" />
+          <div className="h-12 w-12 rounded-2xl bg-zinc-900 flex items-center justify-center shrink-0 border border-primary/10 overflow-hidden shadow-2xl">
+            <Music2 className="h-6 w-6 text-primary opacity-50" />
           </div>
           <div className="flex flex-col min-w-0 flex-1">
-            <span className="truncate text-sm font-bold leading-tight tracking-tight">{currentTrack.title}</span>
+            <span className="truncate text-base font-bold leading-tight tracking-tight">{currentTrack.title}</span>
             <Link href={contextHref}
               className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary flex items-center gap-1.5 transition-colors truncate mt-1 opacity-70">
               <span className="truncate">{contextLabel}</span>
@@ -147,34 +148,42 @@ export function TrackPlayer() {
 
         {seekBar}
 
-        <div className="flex items-center justify-between pt-1">
-          <Button size="icon" variant="ghost" onClick={toggleLoop}
-            className={cn("h-10 w-10 rounded-full", isLooping ? "text-primary bg-primary/5" : "text-muted-foreground opacity-50 hover:opacity-100")}>
-            <Repeat className="h-4 w-4" />
-          </Button>
-          <div className="flex items-center gap-2">
-            <Button size="icon" variant="ghost" onClick={prevTrack} disabled={!isLooping && isFirst}
-              className="h-12 w-12 text-muted-foreground hover:text-primary disabled:opacity-20 rounded-full">
-              <SkipBack className="h-6 w-6 fill-current" />
-            </Button>
-            <Button size="icon" variant="secondary" onClick={togglePlay}
-              className="h-14 w-14 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xl shadow-primary/30">
-              {isPlaying ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current ml-0.5" />}
-            </Button>
-            <Button size="icon" variant="ghost" onClick={nextTrack} disabled={!isLooping && isLast}
-              className="h-12 w-12 text-muted-foreground hover:text-primary disabled:opacity-20 rounded-full">
-              <SkipForward className="h-6 w-6 fill-current" />
+        <div className="grid grid-cols-3 items-center pt-2">
+          <div className="flex justify-start">
+            <Button size="icon" variant="ghost" onClick={toggleLoop}
+              className={cn("h-11 w-11 rounded-full transition-all", isLooping ? "text-primary bg-primary/10 shadow-inner" : "text-muted-foreground opacity-50")}>
+              <Repeat className="h-5 w-5" />
             </Button>
           </div>
-          <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-40 tabular-nums w-10 text-right">
-            {currentIndex + 1}/{queue.length}
-          </span>
+          
+          <div className="flex items-center justify-center gap-4">
+            <Button size="icon" variant="ghost" onClick={prevTrack} disabled={!isLooping && isFirst}
+              className="h-12 w-12 text-foreground/80 hover:text-primary disabled:opacity-20 rounded-full bg-white/5 active:bg-white/10">
+              <SkipBack className="h-7 w-7 fill-current" />
+            </Button>
+            <Button size="icon" variant="secondary" onClick={togglePlay}
+              className="h-16 w-16 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xl shadow-primary/40 active:scale-95 transition-all flex-shrink-0">
+              {isPlaying ? <Pause className="h-8 w-8 fill-current" /> : <Play className="h-8 w-8 fill-current ml-1" />}
+            </Button>
+            <Button size="icon" variant="ghost" onClick={nextTrack} disabled={!isLooping && isLast}
+              className="h-12 w-12 text-foreground/80 hover:text-primary disabled:opacity-20 rounded-full bg-white/5 active:bg-white/10">
+              <SkipForward className="h-7 w-7 fill-current" />
+            </Button>
+          </div>
+
+          <div className="flex justify-end">
+            <span className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em] opacity-30 tabular-nums">
+              {currentIndex + 1}/{queue.length}
+            </span>
+          </div>
         </div>
       </div>
 
+      {/* Desktop Player */}
       <div className="hidden md:block px-8 py-5">
-        <div className="max-w-7xl mx-auto flex items-center gap-8">
-          <div className="flex items-center gap-4 min-w-0 w-80">
+        <div className="max-w-7xl mx-auto grid grid-cols-[1fr_2fr_1fr] items-center gap-8">
+          {/* Left: Track Info */}
+          <div className="flex items-center gap-4 min-w-0">
             <div className="h-14 w-14 rounded-2xl bg-zinc-900 flex items-center justify-center shrink-0 overflow-hidden border border-primary/10 shadow-2xl">
               <Music2 className="h-7 w-7 text-primary opacity-40" />
             </div>
@@ -188,31 +197,34 @@ export function TrackPlayer() {
             </div>
           </div>
 
-          <div className="flex flex-col flex-1 gap-2">
-            <div className="flex items-center justify-center gap-6">
+          {/* Center: Controls & Seek */}
+          <div className="flex flex-col gap-2 w-full max-w-xl mx-auto">
+            <div className="flex items-center justify-center gap-8">
               <Button size="icon" variant="ghost" onClick={toggleLoop}
                 className={cn("h-9 w-9 rounded-full transition-all",
                   isLooping ? "text-primary bg-primary/5 shadow-inner" : "text-muted-foreground opacity-40 hover:opacity-100")}>
                 <Repeat className="h-4 w-4" />
               </Button>
               <Button size="icon" variant="ghost" onClick={prevTrack} disabled={!isLooping && isFirst}
-                className="text-muted-foreground hover:text-primary hover:bg-primary/5 h-9 w-9 disabled:opacity-10 rounded-full">
+                className="text-muted-foreground hover:text-primary hover:bg-primary/5 h-10 w-10 disabled:opacity-10 rounded-full">
                 <SkipBack className="h-5 w-5 fill-current" />
               </Button>
               <Button size="icon" variant="secondary" onClick={togglePlay}
-                className="h-12 w-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 scale-105 active:scale-95 transition-all">
-                {isPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current ml-1" />}
+                className="h-14 w-14 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 scale-105 active:scale-95 transition-all">
+                {isPlaying ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current ml-1" />}
               </Button>
               <Button size="icon" variant="ghost" onClick={nextTrack} disabled={!isLooping && isLast}
-                className="text-muted-foreground hover:text-primary hover:bg-primary/5 h-9 w-9 disabled:opacity-10 rounded-full">
+                className="text-muted-foreground hover:text-primary hover:bg-primary/5 h-10 w-10 disabled:opacity-10 rounded-full">
                 <SkipForward className="h-5 w-5 fill-current" />
               </Button>
+              <div className="w-9" /> {/* Visual spacer to balance the loop button */}
             </div>
             {seekBar}
           </div>
 
-          <div className="flex items-center gap-4 w-80 justify-end">
-            <div className="flex items-center gap-3 bg-muted/20 px-4 py-2 rounded-full border border-primary/5">
+          {/* Right: Volume & Info */}
+          <div className="flex items-center gap-6 justify-end">
+            <div className="flex items-center gap-3 bg-muted/20 px-4 py-2.5 rounded-full border border-primary/5">
               <button onClick={() => setVolume(volume === 0 ? 1 : 0)}
                 className="text-muted-foreground hover:text-primary transition-colors shrink-0"
                 title={volume === 0 ? "Unmute" : "Mute"}>
@@ -220,12 +232,12 @@ export function TrackPlayer() {
               </button>
               <input type="range" min={0} max={1} step={0.01} value={volume}
                 onChange={(e) => setVolume(parseFloat(e.target.value))}
-                className="w-20 h-[3px] rounded-full cursor-pointer accent-primary bg-zinc-800 appearance-none" />
+                className="w-24 h-[3px] rounded-full cursor-pointer accent-primary bg-zinc-800 appearance-none hover:h-[4px] transition-all" />
             </div>
-            <div className="flex items-center gap-3 border-l border-primary/10 pl-5 h-8">
-              <FormatBadge format={currentTrack.format} className="opacity-40 scale-75" />
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-40 tabular-nums">
-                {currentIndex + 1} / {queue.length}
+            <div className="flex flex-col items-end gap-1 border-l border-primary/10 pl-6 h-10 justify-center">
+              <FormatBadge format={currentTrack.format} className="opacity-40 scale-75 origin-right" />
+              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-30 tabular-nums">
+                {currentIndex + 1} OF {queue.length}
               </span>
             </div>
           </div>

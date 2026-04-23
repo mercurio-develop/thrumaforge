@@ -65,6 +65,7 @@ export function getDb(): Database.Database {
       "ALTER TABLE tracks ADD COLUMN sample_rate INTEGER",
       "ALTER TABLE tracks ADD COLUMN bit_depth INTEGER",
       "ALTER TABLE tracks ADD COLUMN channels INTEGER",
+      "ALTER TABLE artists ADD COLUMN play_count INTEGER NOT NULL DEFAULT 0",
     ]) {
       try { db.exec(sql); } catch {}
     }
@@ -84,21 +85,16 @@ export function getDb(): Database.Database {
       CREATE INDEX IF NOT EXISTS idx_albums_is_flac   ON albums(is_flac);
 
       CREATE TABLE IF NOT EXISTS users (
-        id               INTEGER PRIMARY KEY,
+        id               TEXT PRIMARY KEY,
         username         TEXT NOT NULL UNIQUE,
         email            TEXT UNIQUE,
         password_hash    TEXT,
-        character_class  TEXT,
-        race             TEXT,
-        is_anonymous     INTEGER NOT NULL DEFAULT 1,
-        xp               INTEGER NOT NULL DEFAULT 0,
-        level            INTEGER NOT NULL DEFAULT 1,
         created_at       TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
       CREATE TABLE IF NOT EXISTS activity_log (
         id          INTEGER PRIMARY KEY,
-        user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         action      TEXT NOT NULL,
         target_type TEXT,
         target_id   INTEGER,
@@ -106,9 +102,14 @@ export function getDb(): Database.Database {
         created_at  TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
+      CREATE TABLE IF NOT EXISTS active_sessions (
+        id         TEXT PRIMARY KEY,
+        last_seen  TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
       CREATE TABLE IF NOT EXISTS requests (
         id          INTEGER PRIMARY KEY,
-        user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         type        TEXT NOT NULL CHECK(type IN ('album', 'artist')),
         title       TEXT NOT NULL,
         artist_name TEXT,
@@ -118,7 +119,7 @@ export function getDb(): Database.Database {
 
       CREATE TABLE IF NOT EXISTS request_votes (
         request_id  INTEGER NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
-        user_id     INTEGER NOT NULL REFERENCES users(id)    ON DELETE CASCADE,
+        user_id     TEXT NOT NULL REFERENCES users(id)    ON DELETE CASCADE,
         created_at  TEXT NOT NULL DEFAULT (datetime('now')),
         PRIMARY KEY(request_id, user_id)
       );

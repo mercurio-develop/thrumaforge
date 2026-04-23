@@ -82,21 +82,23 @@ export function DraggableAlbumGrid({ albums, allArtists, currentArtistId }: Drag
         {albums.map((album) => (
           <div key={album.id} className="group/album relative">
             {/* Action buttons — top-left overlay */}
-            <div className={cn(
-              "absolute top-1 left-1 z-10 flex items-center transition-opacity",
-              isDesktop ? "opacity-0 group-hover/album:opacity-100" : "opacity-100"
-            )}>
-              <RenameDialog
-                label="Album"
-                currentName={album.title}
-                apiPath={`/api/albums/${album.id}`}
-              />
-              <DeleteDialog
-                label="Album"
-                itemName={album.title}
-                apiPath={`/api/albums/${album.id}`}
-              />
-            </div>
+            {isAdmin && (
+              <div className={cn(
+                "absolute top-1 left-1 z-10 flex items-center transition-opacity",
+                isDesktop ? "opacity-0 group-hover/album:opacity-100" : "opacity-100"
+              )}>
+                <RenameDialog
+                  label="Album"
+                  currentName={album.title}
+                  apiPath={`/api/albums/${album.id}`}
+                />
+                <DeleteDialog
+                  label="Album"
+                  itemName={album.title}
+                  apiPath={`/api/albums/${album.id}`}
+                />
+              </div>
+            )}
 
             {/* Drag handle wrapper — only draggable in admin mode */}
             <div

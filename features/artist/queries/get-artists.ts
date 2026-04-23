@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 export interface ArtistSummary {
   id: number;
   name: string;
+  play_count: number;
   album_count: number;
   cover_album_id: number | null;
   thumbnail_path: string | null;
@@ -107,6 +108,7 @@ export function getArtists(
   let orderBy = "ar.name ASC";
   if (sort === "name_desc") orderBy = "ar.name DESC";
   else if (sort === "albums_desc") orderBy = "album_count DESC, ar.name ASC";
+  else if (sort === "plays_desc") orderBy = "play_count DESC, ar.name ASC";
   else if (sort === "recent") orderBy = "MAX(a.id) DESC, ar.name ASC";
 
   const artists = db
@@ -115,6 +117,7 @@ export function getArtists(
          ar.id,
          ar.name,
          ar.thumbnail_path,
+         ar.play_count,
          COUNT(a.id) AS album_count,
          MAX(a.id) AS cover_album_id,
          (SELECT cover_path FROM albums WHERE artist_id = ar.id ORDER BY id DESC LIMIT 1) AS cover_path

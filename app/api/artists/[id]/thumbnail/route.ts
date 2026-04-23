@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createReadStream, existsSync } from "fs";
-import { writeFile, mkdir, unlink } from "fs/promises";
+import { existsSync } from "fs";
+import { writeFile, mkdir, unlink, readFile } from "fs/promises";
 import { getArtist } from "@/features/artist/queries/get-artist";
 import { getDb } from "@/lib/db";
+import { requireAdmin } from "@/lib/server/auth";
 import path from "path";
 
 export async function GET(
@@ -29,30 +30,29 @@ export async function GET(
   };
   const contentType = mimeMap[ext] ?? "image/jpeg";
 
-  const stream = createReadStream(artist.thumbnail_path);
-  const webStream = new ReadableStream({
-    start(controller) {
-      stream.on("data", (chunk) => controller.enqueue(chunk));
-      stream.on("end", () => controller.close());
-      stream.on("error", (e) => controller.error(e));
-    },
-    cancel() {
-      stream.destroy();
-    },
-  });
-
-  return new NextResponse(webStream, {
-    headers: {
-      "Content-Type": contentType,
-      "Cache-Control": "public, max-age=86400",
-    },
-  });
+  try {
+    const fileBuffer = await readFile(artist.thumbnail_path);
+    return new NextResponse(fileBuffer, {
+      headers: {
+        "Content-Type": contentType,
+        "Cache-Control": "public, max-age=86400",
+      },
+    });
+  } catch (e) {
+    return NextResponse.json({ error: "File not found" }, { status: 404 });
+  }
 }
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  try {
+    await requireAdmin();
+  } catch (err) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { id } = await params;
   const artistId = parseInt(id, 10);
   if (isNaN(artistId)) return NextResponse.json({ error: "invalid id" }, { status: 400 });
@@ -100,7 +100,7 @@ export async function POST(
     if (oldExt !== ext) await unlink(artist.thumbnail_path).catch(() => {});
   }
 
-  const absPath = path.join(dir, `artist.${ext}`);
+  const absPath = path.join(dir, `artists.jpeg`);
   await writeFile(absPath, Buffer.from(await file.arrayBuffer()));
 
   db.prepare("UPDATE artists SET thumbnail_path = ? WHERE id = ?").run(absPath, artistId);

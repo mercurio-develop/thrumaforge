@@ -8,6 +8,8 @@ interface VerticalAlphabetIndexProps {
   availableLetters: string[];
 }
 
+const ALPHABET = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")];
+
 export function VerticalAlphabetIndex({ availableLetters }: VerticalAlphabetIndexProps) {
   const [activeLetter, setLetter] = useQueryState("letter", {
     shallow: false,
@@ -55,19 +57,26 @@ export function VerticalAlphabetIndex({ availableLetters }: VerticalAlphabetInde
       >
         ·
       </button>
-      {availableLetters.map((l) => (
-        <button
-          key={l}
-          data-letter={l}
-          onClick={() => setLetter(l)}
-          className={cn(
-            "w-6 h-5 flex items-center justify-center text-[9px] font-black rounded-full transition-all",
-            activeLetter === l ? "text-primary scale-150 drop-shadow-[0_0_8px_rgba(var(--primary),0.5)]" : "text-muted-foreground/60 hover:text-primary"
-          )}
-        >
-          {l}
-        </button>
-      ))}
+      {ALPHABET.map((l) => {
+        const isAvailable = availableLetters.includes(l);
+        return (
+          <button
+            key={l}
+            data-letter={l}
+            onClick={() => setLetter(l)}
+            className={cn(
+              "w-6 h-5 flex items-center justify-center text-[9px] font-black rounded-full transition-all",
+              activeLetter === l 
+                ? "text-primary scale-150 drop-shadow-[0_0_8px_rgba(var(--primary),0.5)]" 
+                : isAvailable 
+                  ? "text-muted-foreground/80 hover:text-primary" 
+                  : "text-muted-foreground/20 hover:text-primary/50"
+            )}
+          >
+            {l}
+          </button>
+        );
+      })}
     </div>
   );
 }

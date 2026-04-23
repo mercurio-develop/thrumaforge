@@ -6,10 +6,12 @@ import { ArtistCard } from "./artist-card";
 import { RenameDialog } from "@/components/rename-dialog";
 import { VerticalAlphabetIndex } from "./vertical-alphabet-index";
 import { ArtistFilters } from "./artist-filters";
+import { useAdmin } from "@/features/admin/context/admin-context";
 import { useIsDesktop } from "@/lib/hooks/use-is-desktop";
 import { cn } from "@/lib/utils";
 import { useQueryState } from "nuqs";
 import type { ArtistSummary } from "../queries/get-artists";
+import { getScrollCache, setScrollCache } from "../lib/scroll-cache";
 
 interface InfiniteArtistGridProps {
   initialArtists: ArtistSummary[];
@@ -32,24 +34,94 @@ export function InfiniteArtistGrid({
   availableLetters,
   availableGenres 
 }: InfiniteArtistGridProps) {
+  const { isAdmin } = useAdmin();
+  const [activeLetter] = useQueryState("letter", { shallow: false });
+  const filterKey = `${query || ""}-${format || ""}-${sort || "name_asc"}-${genre || ""}-${activeLetter || ""}`;
+  
   const [artists, setArtists] = useState<ArtistSummary[]>(initialArtists);
   const [offset, setOffset] = useState(initialArtists.length);
   const [hasMore, setHasMore] = useState(initialArtists.length >= 50);
   const [loading, setLoading] = useState(false);
-  const [activeLetter] = useQueryState("letter", { shallow: false });
   const observerTarget = useRef<HTMLDivElement>(null);
   const isDesktop = useIsDesktop();
+  
+  // Track scroll position synchronously without triggering re-renders
+  const currentScrollY = useRef(0);
+  const mountedRef = useRef(false);
 
+  // 1. Restore scroll & data on mount
   useEffect(() => {
+    mountedRef.current = true;
+    currentScrollY.current = window.scrollY;
+    
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+
+    const cache = getScrollCache();
+    if (cache && cache.filters === filterKey) {
+      // Rehydrate data if we had scrolled and loaded more
+      if (cache.artists.length > initialArtists.length) {
+        setArtists(cache.artists);
+        setOffset(cache.offset);
+        setHasMore(cache.artists.length < total);
+      }
+      
+      // Force scroll restoration
+      if (cache.scrollY > 0) {
+        // Double delay ensures React has fully painted the new list items
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            window.scrollTo({ top: cache.scrollY, behavior: 'instant' });
+            currentScrollY.current = cache.scrollY;
+          }, 150);
+        });
+      }
+    }
+
+    return () => { 
+      mountedRef.current = false; 
+    };
+  }, [filterKey, total, initialArtists]);
+
+  // 2. Track scroll position
+  useEffect(() => {
+    const handleScroll = () => {
+      currentScrollY.current = window.scrollY;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // 3. Save cache on unmount (navigation) or when data changes
+  useEffect(() => {
+    return () => {
+      if (!mountedRef.current) return;
+      // When unmounting, save the absolute latest state
+      setScrollCache({
+        artists,
+        offset,
+        scrollY: currentScrollY.current,
+        filters: filterKey
+      });
+    };
+  }, [artists, offset, filterKey]);
+
+  // 4. Handle filter resets
+  useEffect(() => {
+    const cache = getScrollCache();
+    // Ignore if this is just the initial mount rehydration
+    if (cache && cache.filters === filterKey) return;
+
     setArtists(initialArtists);
     setOffset(initialArtists.length);
     setHasMore(initialArtists.length >= 50);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [initialArtists]);
+    currentScrollY.current = 0;
+  }, [initialArtists, filterKey]);
 
   const fetchMore = useCallback(async () => {
     if (loading || !hasMore) return;
-
     setLoading(true);
 
     try {
@@ -68,14 +140,14 @@ export function InfiniteArtistGrid({
         const newData: ArtistSummary[] = await res.json();
         setArtists((prev) => [...prev, ...newData]);
         setOffset((prev) => prev + newData.length);
-        setHasMore(newData.length >= 50);
+        setHasMore(newData.length >= 50 && (offset + newData.length) < total);
       }
     } catch (e) {
       console.error("Failed to fetch artists:", e);
     } finally {
       setLoading(false);
     }
-  }, [offset, hasMore, loading, query, format, sort, genre, activeLetter]);
+  }, [offset, hasMore, loading, query, format, sort, genre, activeLetter, total]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -107,16 +179,18 @@ export function InfiniteArtistGrid({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-6 gap-y-10">
           {artists.map((artist) => (
             <div key={artist.id} className="group/artist relative">
-              <div className={cn(
-                "absolute top-1 left-1 z-10 flex items-center transition-opacity",
-                isDesktop ? "opacity-0 group-hover/artist:opacity-100" : "opacity-100"
-              )}>
-                <RenameDialog
-                  label="Artist"
-                  currentName={artist.name}
-                  apiPath={`/api/artists/${artist.id}`}
-                />
-              </div>
+              {isAdmin && (
+                <div className={cn(
+                  "absolute top-1 left-1 z-10 flex items-center transition-opacity",
+                  isDesktop ? "opacity-0 group-hover/artist:opacity-100" : "opacity-100"
+                )}>
+                  <RenameDialog
+                    label="Artist"
+                    currentName={artist.name}
+                    apiPath={`/api/artists/${artist.id}`}
+                  />
+                </div>
+              )}
               <ArtistCard artist={artist} />
             </div>
           ))}
@@ -141,3 +215,4 @@ export function InfiniteArtistGrid({
     </div>
   );
 }
+

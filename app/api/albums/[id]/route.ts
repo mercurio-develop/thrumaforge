@@ -2,11 +2,18 @@ import { getDb } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { moveAlbumFiles } from "@/lib/file-utils";
+import { requireAdmin } from "@/lib/server/auth";
 
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  try {
+    await requireAdmin();
+  } catch (err) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { id } = await params;
   const albumId = parseInt(id, 10);
   if (isNaN(albumId)) return NextResponse.json({ error: "invalid id" }, { status: 400 });
@@ -116,6 +123,12 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  try {
+    await requireAdmin();
+  } catch (err) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { id } = await params;
   const albumId = parseInt(id, 10);
   if (isNaN(albumId)) return NextResponse.json({ error: "invalid id" }, { status: 400 });

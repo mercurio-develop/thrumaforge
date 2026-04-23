@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createReadStream } from "fs";
+import { readFile } from "fs/promises";
 import { getAlbum } from "@/features/album/queries/get-album";
 import path from "path";
 
@@ -21,7 +22,7 @@ export async function GET(
   // Handle both absolute paths (legacy) and relative paths (new)
   let fullPath = album.cover_path;
   if (!path.isAbsolute(fullPath)) {
-    fullPath = path.join(process.cwd(), "public", "covers", fullPath);
+    fullPath = path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "covers", fullPath);
   }
 
   if (!createReadStream) return NextResponse.json({ error: "FS error" }, { status: 500 });
@@ -36,17 +37,9 @@ export async function GET(
   const contentType = mimeMap[ext] ?? "image/jpeg";
 
   try {
-    const stream = createReadStream(fullPath);
-    const webStream = new ReadableStream({
-      start(controller) {
-        stream.on("data", (chunk) => controller.enqueue(chunk));
-        stream.on("end", () => controller.close());
-        stream.on("error", (e) => controller.error(e));
-      },
-      cancel() { stream.destroy(); },
-    });
+    const fileBuffer = await readFile(fullPath);
 
-    return new NextResponse(webStream, {
+    return new NextResponse(fileBuffer, {
       headers: {
         "Content-Type": contentType,
         "Cache-Control": "public, max-age=86400",

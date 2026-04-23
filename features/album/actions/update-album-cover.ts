@@ -36,13 +36,13 @@ export async function updateAlbumCover(albumId: number, formData: FormData) {
     if (track?.file_path) {
       // Primary: save alongside existing tracks
       const albumDir = path.dirname(track.file_path);
-      savePath = path.join(albumDir, "cover.jpg");
+      savePath = path.join(albumDir, "album.jpg");
       dbValue = savePath;
     } else if (albumInfo) {
       // Fallback: construct from library root / artist / album
       const albumDir = path.join(albumInfo.root_path, albumInfo.artist_name, albumInfo.album_title);
       await fs.mkdir(albumDir, { recursive: true });
-      savePath = path.join(albumDir, "cover.jpg");
+      savePath = path.join(albumDir, "album.jpg");
       dbValue = savePath;
     } else {
       // Last resort: public/covers

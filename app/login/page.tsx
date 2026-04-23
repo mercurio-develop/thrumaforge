@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
   const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -15,18 +16,30 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
+      console.log("Attempting login...");
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password, username }),
       });
+      
       if (res.ok) {
+        const data = await res.json();
+        console.log("Login successful, redirecting...");
+        if (data.isAdmin) {
+          localStorage.setItem("thrumaforge-admin", "1");
+        } else {
+          localStorage.setItem("thrumaforge-admin", "0");
+        }
         window.location.href = "/";
       } else {
-        setError("Invalid password");
+        const data = await res.json().catch(() => ({}));
+        console.error("Login failed:", res.status, data);
+        setError(data.error ?? "Invalid password");
       }
-    } catch {
-      setError("An error occurred");
+    } catch (err) {
+      console.error("Login fetch error:", err);
+      setError("An error occurred. Check connection.");
     } finally {
       setLoading(false);
     }
@@ -51,15 +64,26 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-3">
-            <Input
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoFocus
-              className="h-14 text-center tracking-[0.3em] text-xl font-bold bg-muted/30 border-primary/10 rounded-2xl focus-visible:ring-primary/20 shadow-inner"
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Your Name (Optional)</label>
+              <Input
+                placeholder="GUEST"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="h-12 text-center tracking-[0.2em] font-bold bg-muted/30 border-primary/5 rounded-2xl focus-visible:ring-primary/20"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Access Key</label>
+              <Input
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-14 text-center tracking-[0.3em] text-xl font-bold bg-muted/30 border-primary/10 rounded-2xl focus-visible:ring-primary/20 shadow-inner"
+              />
+            </div>
             {error && (
               <p className="text-[10px] font-black uppercase tracking-widest text-destructive text-center">{error}</p>
             )}

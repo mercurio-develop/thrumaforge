@@ -2,8 +2,6 @@ import { Suspense } from "react";
 import { getArtists, getAvailableLetters, getAvailableGenres } from "@/features/artist/queries/get-artists";
 import { InfiniteArtistGrid } from "@/features/artist/components/infinite-artist-grid";
 import { Toaster } from "@/components/ui/sonner";
-import { ScrollOfDeeds } from "@/features/activity/components/scroll-of-deeds";
-import { ScrollText } from "lucide-react";
 
 interface HomePageProps {
   searchParams: Promise<{ 
@@ -28,7 +26,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const availableGenres = getAvailableGenres();
 
   return (
-    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
+    <div className="min-h-screen bg-background flex flex-col relative">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
         <div className="flex flex-col gap-4 mb-8">
           <div className="flex items-center justify-between">
@@ -59,25 +57,6 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               availableGenres={availableGenres}
             />
           </div>
-
-          {/* Scroll of Deeds — right sidebar */}
-          <aside className="hidden xl:flex flex-col w-72 shrink-0 sticky top-24 gap-3">
-            <div className="flex items-center gap-2 px-1">
-              <ScrollText className="h-3.5 w-3.5 text-primary/50" />
-              <span className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-60">
-                Scroll of Deeds
-              </span>
-            </div>
-            <div className="rounded-2xl border border-primary/5 bg-muted/10 overflow-hidden">
-              <Suspense fallback={
-                <div className="p-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground/30 text-center">
-                  Reading the scrolls…
-                </div>
-              }>
-                <ScrollOfDeeds />
-              </Suspense>
-            </div>
-          </aside>
         </div>
       </main>
 
