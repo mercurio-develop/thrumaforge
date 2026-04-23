@@ -184,8 +184,17 @@ export function TrackPlayer() {
         <div className="max-w-7xl mx-auto grid grid-cols-[1fr_2fr_1fr] items-center gap-8">
           {/* Left: Track Info */}
           <div className="flex items-center gap-4 min-w-0">
-            <div className="h-14 w-14 rounded-2xl bg-zinc-900 flex items-center justify-center shrink-0 overflow-hidden border border-primary/10 shadow-2xl">
-              <Music2 className="h-7 w-7 text-primary opacity-40" />
+            <div className="h-14 w-14 rounded-2xl bg-zinc-900 flex items-center justify-center shrink-0 overflow-hidden border border-primary/10 shadow-2xl relative">
+              <Music2 className="h-7 w-7 text-primary opacity-40 absolute" />
+              {currentTrack.album_id && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img 
+                  src={`/api/cover/${currentTrack.album_id}`} 
+                  alt="" 
+                  className="w-full h-full object-cover relative z-10"
+                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                />
+              )}
             </div>
             <div className="flex flex-col min-w-0">
               <span className="truncate text-sm font-bold tracking-tight">{currentTrack.title}</span>
