@@ -136,7 +136,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     });
 
     setProgress(0);
-    setDuration(0);
+    setDuration(track.duration_sec || 0);
 
     // Atomic update
     if (newQueue) {
@@ -227,7 +227,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }
     };
     
-    const handleDurationChange = () => setDuration(audio.duration);
+    const handleDurationChange = () => {
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        setDuration(audio.duration);
+      }
+    };
     const handleLoadedMetadata = () => {
       if (initialProgressRef.current > 0) {
         console.log(`[PLAYER] Applying initial progress: ${initialProgressRef.current}`);
@@ -424,6 +428,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       audio.src = fullUrl;
       audio.load();
       srcJustChanged = true;
+      setProgress(0);
+      setDuration(currentTrack.duration_sec || 0);
     }
 
     if (isPlaying) {
