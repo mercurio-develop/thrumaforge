@@ -1,15 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createReadStream, statSync } from "fs";
-import { Readable } from "stream";
 import { getTrack } from "@/features/album/queries/get-tracks";
 import { isGateCleared } from "@/lib/server/auth";
 
 // Robust Node.js stream to Web Stream converter
 function nodeToWeb(nodeStream: any) {
-  if (typeof (Readable as any).toWeb === "function") {
-    return (Readable as any).toWeb(nodeStream);
-  }
-  
   let isClosed = false;
   
   return new ReadableStream({

@@ -2,6 +2,13 @@
 import os
 import re
 import datetime
+import logging
+import sqlite3
+import time
+import sys
+import shutil
+from pathlib import Path
+from typing import Optional
 
 def backup_db():
     db_path = Path("music.db")
@@ -13,9 +20,6 @@ def backup_db():
         logging.info(f"Database backed up to {backup_path}")
     else:
         logging.warning("No database file found to backup.")
-from pathlib import Path
-from typing import Optional
-
 import requests
 import typer
 
@@ -789,6 +793,14 @@ def _clean(s: str) -> str:
     s = re.sub(r"[\s\-_]*\b(19|20)\d{2}\b$", "", s)
     s = re.sub(r"^\d+[\s\.\-_]+", "", s)
     return re.sub(r"\s+", " ", s).strip()
+
+@app.command()
+def download_covers(limit: int = typer.Option(50, "--limit", help="Number of covers to download")):
+    """Attempt to download missing album covers from iTunes/Bandcamp/MusicBrainz."""
+    import requests
+    
+    HEADERS = {"User-Agent": "Thrumaforge/1.0 ( music@thrumaforge.local )"}
+    MB_DELAY = 1.0  # seconds between MB requests
 
     def _get_mbid(art: str, alb: str) -> Optional[str]:
         try:
