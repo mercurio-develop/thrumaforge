@@ -85,6 +85,10 @@ export function TrackPlayer() {
 
   const displayProgress = localProgress !== null ? localProgress : progress;
 
+  useEffect(() => {
+    setLocalProgress(null);
+  }, [currentTrack?.id]);
+
   const handleSeekEnd = () => {
     if (localProgress !== null) {
       seek(localProgress);
@@ -104,8 +108,17 @@ export function TrackPlayer() {
           max={duration || 100}
           step={0.1}
           onChange={(e) => setLocalProgress(parseFloat(e.target.value))}
-          onMouseUp={handleSeekEnd}
-          onTouchEnd={handleSeekEnd}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerUp={(e) => {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+            handleSeekEnd();
+          }}
+          onPointerCancel={(e) => {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+            handleSeekEnd();
+          }}
           style={{ touchAction: "none", fontSize: "16px" }}
           className={cn(
             "absolute inset-x-0 w-full h-2 rounded-full cursor-pointer accent-primary bg-zinc-800 transition-all appearance-none",
