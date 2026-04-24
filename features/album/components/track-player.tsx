@@ -19,6 +19,64 @@ function fmtTime(sec: number) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+function SeekBar({ progress, duration, seek, isTransitioning, trackId }: { progress: number, duration: number, seek: (t: number) => void, isTransitioning: boolean, trackId: number }) {
+  const [localProgress, setLocalProgress] = useState<number | null>(null);
+  const rangeRef = useRef<HTMLInputElement>(null);
+
+  const displayProgress = localProgress !== null ? localProgress : progress;
+
+  useLayoutEffect(() => {
+    if (rangeRef.current && localProgress === null) {
+      rangeRef.current.value = String(progress);
+    }
+  }, [progress, localProgress, duration]);
+
+  useEffect(() => {
+    setLocalProgress(null);
+  }, [trackId]);
+
+  const handleSeekEnd = () => {
+    if (localProgress !== null) {
+      seek(localProgress);
+      setLocalProgress(null);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground w-full group">
+      <span className="w-10 text-right tabular-nums opacity-60 group-hover:opacity-100 transition-opacity">{fmtTime(displayProgress)}</span>
+      <div className="relative flex-1 flex items-center h-8">
+        <input
+          ref={rangeRef}
+          type="range"
+          value={displayProgress}
+          min={0}
+          max={duration || 100}
+          step={0.1}
+          onChange={(e) => setLocalProgress(parseFloat(e.target.value))}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerUp={(e) => {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+            handleSeekEnd();
+          }}
+          onPointerCancel={(e) => {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+            handleSeekEnd();
+          }}
+          style={{ touchAction: "none", fontSize: "16px" }}
+          className={cn(
+            "absolute inset-x-0 w-full h-2 rounded-full cursor-pointer accent-primary bg-zinc-800 transition-all appearance-none",
+            isTransitioning ? "opacity-30 pointer-events-none" : "opacity-100"
+          )}
+        />
+      </div>
+      <span className="w-10 tabular-nums opacity-60 group-hover:opacity-100 transition-opacity">{fmtTime(duration)}</span>
+    </div>
+  );
+}
+
 export function TrackPlayer() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
@@ -29,17 +87,7 @@ export function TrackPlayer() {
     isTransitioning, isLooping, toggleLoop, volume, setVolume,
   } = usePlayer();
 
-  const [localProgress, setLocalProgress] = useState<number | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const rangeRef = useRef<HTMLInputElement>(null);
-
-  const displayProgress = localProgress !== null ? localProgress : progress;
-
-  useLayoutEffect(() => {
-    if (rangeRef.current && localProgress === null) {
-      rangeRef.current.value = String(progress);
-    }
-  }, [progress, localProgress, duration]);
 
   if (!mounted || !currentTrack) return null;
 
@@ -56,8 +104,17 @@ export function TrackPlayer() {
       <div className="fixed bottom-0 left-0 right-0 z-[100] bg-black/95 backdrop-blur-3xl border-t border-primary/10 px-4 py-2 animate-in slide-in-from-bottom duration-300">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="h-8 w-8 rounded-lg bg-zinc-900 flex items-center justify-center shrink-0 border border-primary/10">
-              <Music2 className="h-4 w-4 text-primary opacity-50" />
+            <div className="h-8 w-8 rounded-lg bg-zinc-900 flex items-center justify-center shrink-0 border border-primary/10 relative overflow-hidden">
+              <Music2 className="h-4 w-4 text-primary opacity-50 absolute" />
+              {currentTrack.album_id && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img 
+                  src={`/api/cover/${currentTrack.album_id}`} 
+                  alt="" 
+                  className="w-full h-full object-cover relative z-10"
+                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                />
+              )}
             </div>
             <div className="flex flex-col min-w-0">
               <span className="truncate text-[11px] font-bold text-foreground leading-tight">{currentTrack.title}</span>
@@ -92,52 +149,6 @@ export function TrackPlayer() {
     );
   }
 
-  useEffect(() => {
-    setLocalProgress(null);
-  }, [currentTrack?.id]);
-
-  const handleSeekEnd = () => {
-    if (localProgress !== null) {
-      seek(localProgress);
-      setLocalProgress(null);
-    }
-  };
-
-  const seekBar = (
-    <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground w-full group">
-      <span className="w-10 text-right tabular-nums opacity-60 group-hover:opacity-100 transition-opacity">{fmtTime(displayProgress)}</span>
-      {/* Taller hit area wrapper improves mobile touch accuracy */}
-      <div className="relative flex-1 flex items-center h-8">
-        <input
-          ref={rangeRef}
-          type="range"
-          value={displayProgress}
-          min={0}
-          max={duration || 100}
-          step={0.1}
-          onChange={(e) => setLocalProgress(parseFloat(e.target.value))}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerUp={(e) => {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-            handleSeekEnd();
-          }}
-          onPointerCancel={(e) => {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-            handleSeekEnd();
-          }}
-          style={{ touchAction: "none", fontSize: "16px" }}
-          className={cn(
-            "absolute inset-x-0 w-full h-2 rounded-full cursor-pointer accent-primary bg-zinc-800 transition-all appearance-none",
-            isTransitioning ? "opacity-30 pointer-events-none" : "opacity-100"
-          )}
-        />
-      </div>
-      <span className="w-10 tabular-nums opacity-60 group-hover:opacity-100 transition-opacity">{fmtTime(duration)}</span>
-    </div>
-  );
-
   return (
     <div className="fixed bottom-0 left-0 right-0 z-[100] bg-black/90 backdrop-blur-3xl text-foreground border-t border-primary/10 animate-in slide-in-from-bottom duration-500 pb-safe">
       <Button size="icon" variant="ghost" onClick={() => setIsCollapsed(true)}
@@ -162,7 +173,13 @@ export function TrackPlayer() {
           </div>
         </div>
 
-        {seekBar}
+        <SeekBar 
+          progress={progress} 
+          duration={duration} 
+          seek={seek} 
+          isTransitioning={isTransitioning} 
+          trackId={currentTrack.id} 
+        />
 
         <div className="grid grid-cols-3 items-center pt-2">
           <div className="flex justify-start">
@@ -244,7 +261,13 @@ export function TrackPlayer() {
               </Button>
               <div className="w-9" /> {/* Visual spacer to balance the loop button */}
             </div>
-            {seekBar}
+            <SeekBar 
+          progress={progress} 
+          duration={duration} 
+          seek={seek} 
+          isTransitioning={isTransitioning} 
+          trackId={currentTrack.id} 
+        />
           </div>
 
           {/* Right: Volume & Info */}
