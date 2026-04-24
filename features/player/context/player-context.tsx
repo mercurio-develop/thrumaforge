@@ -257,7 +257,32 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     };
     const handleEnded = () => {
       console.log("[PLAYER] Track ended, advancing to next...");
-      setTimeout(() => nextTrackRef.current(), 100);
+      const audio = audioRef.current;
+      const q = queueRef.current;
+      const idx = currentIndexRef.current;
+      const loop = isLoopingRef.current;
+      
+      if (!audio || q.length === 0) return;
+      
+      if (!loop && idx === q.length - 1) {
+        nextTrackRef.current();
+        return;
+      }
+      
+      const nextIdx = (idx + 1) % q.length;
+      const track = q[nextIdx];
+      const fullUrl = window.location.origin + `/api/stream/${track.id}`;
+      
+      console.log(`[PLAYER] Background bypass: Synchronously loading next track: ${track.title}`);
+      
+      // Update audio element directly and synchronously to bypass background throttling
+      audio.pause();
+      audio.src = fullUrl;
+      audio.load();
+      audio.play().catch(e => console.error("[PLAYER] Background auto-advance failed:", e));
+      
+      // Tell React to update UI asynchronously
+      nextTrackRef.current();
     };
     const handleError = (e: any) => {
       const audio = audioRef.current;
