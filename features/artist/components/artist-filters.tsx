@@ -65,7 +65,7 @@ export function ArtistFilters({ availableGenres }: ArtistFiltersProps) {
                 setLocalQ(e.target.value);
                 setQ(e.target.value || null);
               }}
-              className="pl-11 pr-10 bg-muted/30 border-border/20 focus-visible:ring-primary/20 h-11 text-sm font-semibold rounded-full shadow-sm hover:bg-muted/40 transition-all"
+              className="pl-11 pr-10 bg-muted/30 border-border/20 focus-visible:ring-primary/20 h-11 text-base md:text-sm font-semibold rounded-full shadow-sm hover:bg-muted/40 transition-all"
             />
             {localQ && (
               <button 
