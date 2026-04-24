@@ -71,6 +71,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     intendedTrackIdRef.current = track.id;
     setCurrentIndex(nextIdx);
     setCurrentTrack(track);
+    
+    // Explicitly wipe progress for the new track
+    setProgress(0);
+    progressRef.current = 0;
+    initialProgressRef.current = 0;
+    
     setIsPlaying(true);
   }, [queue, currentIndex, isLooping]);
 
@@ -87,6 +93,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     intendedTrackIdRef.current = track.id;
     setCurrentIndex(prevIdx);
     setCurrentTrack(track);
+    
+    // Explicitly wipe progress for the new track
+    setProgress(0);
+    progressRef.current = 0;
+    initialProgressRef.current = 0;
+    
     setIsPlaying(true);
   }, [queue, currentIndex, isLooping]);
 
@@ -136,6 +148,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     });
 
     setProgress(0);
+    progressRef.current = 0;
+    initialProgressRef.current = 0;
     setDuration(track.duration_sec || 0);
 
     // Atomic update
