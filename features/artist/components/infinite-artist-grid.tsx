@@ -72,7 +72,7 @@ export function InfiniteArtistGrid({
         // Double delay ensures React has fully painted the new list items
         requestAnimationFrame(() => {
           setTimeout(() => {
-            window.scrollTo({ top: cache.scrollY, behavior: 'instant' });
+            window.scrollTo(0, cache.scrollY);
             currentScrollY.current = cache.scrollY;
           }, 150);
         });

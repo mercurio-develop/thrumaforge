@@ -42,7 +42,7 @@ export function VerticalAlphabetIndex({ availableLetters }: VerticalAlphabetInde
   return (
     <div 
       ref={containerRef}
-      className="fixed right-1 top-1/2 -translate-y-1/2 z-50 flex flex-col items-center bg-background/80 backdrop-blur-md rounded-full py-2 px-1 border border-primary/10 shadow-xl lg:right-4 select-none touch-none"
+      className="hidden sm:flex fixed right-1 top-1/2 -translate-y-1/2 z-50 flex-col items-center bg-background/80 backdrop-blur-md rounded-full py-2 px-1 border border-primary/10 shadow-xl lg:right-4 select-none touch-none"
       onMouseMove={handleTouch}
       onTouchMove={handleTouch}
       onTouchStart={handleTouch}

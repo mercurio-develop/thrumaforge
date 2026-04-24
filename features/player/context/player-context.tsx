@@ -227,6 +227,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }
     };
     
+    const handleDurationChange = () => {
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        setDuration(audio.duration);
+      }
+    };
+
     const handleLoadedMetadata = () => {
       if (initialProgressRef.current > 0) {
         console.log(`[PLAYER] Applying initial progress: ${initialProgressRef.current}`);
@@ -309,6 +315,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("durationchange", handleDurationChange);
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
     audio.addEventListener("ended", handleEnded);
     audio.addEventListener("play", handlePlay);
@@ -317,6 +324,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("durationchange", handleDurationChange);
       audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("play", handlePlay);
@@ -364,11 +372,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           if (track) {
             intendedTrackIdRef.current = track.id;
           }
-          setProgress(parsed.progress);
+          setProgress(parsed.progress || 0);
+          progressRef.current = parsed.progress || 0;
           setIsLooping(!!parsed.isLooping);
           if (parsed.volume !== undefined) setVolumeState(parsed.volume);
           setContext(parsed.context || null);
-          initialProgressRef.current = parsed.progress;
+          initialProgressRef.current = parsed.progress || 0;
         }
       } else {
         console.log("[PLAYER] No saved state found in localStorage");
