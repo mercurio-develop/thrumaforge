@@ -83,15 +83,17 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         {/* Album hero */}
-        <div className="flex gap-6 mb-8">
-          <AlbumCover 
-            albumId={album.id} 
-            title={album.title} 
-            coverPath={album.cover_path} 
-          />
+        <div className="flex flex-col sm:flex-row gap-6 mb-8">
+          <div className="mx-auto sm:mx-0">
+            <AlbumCover 
+              albumId={album.id} 
+              title={album.title} 
+              coverPath={album.cover_path} 
+            />
+          </div>
           <div className="flex flex-col justify-end gap-3 min-w-0">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
+            <div className="space-y-2 text-center sm:text-left">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                 <FormatBadge format={album.is_flac ? "flac" : "mixed"} />
                 {album.is_flac === 1 && sampleRate && bitDepth && (
                   <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
@@ -99,14 +101,16 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                   </span>
                 )}
               </div>
-              <h1 className="text-3xl font-bold truncate">{album.title}</h1>
-              <Link
-                href={artistPath(album.artist_id)}
-                className="text-lg text-muted-foreground truncate hover:text-foreground transition-colors"
-              >
-                {album.artist_name}
-              </Link>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
+              <h1 className="text-2xl sm:text-3xl font-bold break-words">{album.title}</h1>
+              <div className="flex justify-center sm:justify-start">
+                <Link
+                  href={artistPath(album.artist_id)}
+                  className="text-base sm:text-lg text-muted-foreground break-words hover:text-foreground transition-colors"
+                >
+                  {album.artist_name}
+                </Link>
+              </div>
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1 text-xs sm:text-sm text-muted-foreground">
                 {album.year && <span>{album.year}</span>}
                 {album.year && <span>•</span>}
                 {album.genre && <span>{album.genre}</span>}
@@ -118,7 +122,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
               </div>
             </div>
             
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center sm:justify-start gap-2 mt-2 sm:mt-0">
               {album.is_flac === 1 && <VlcAlbumButton trackIds={trackIds} title={album.title} />}
               <MoveAlbumDialog 
                 albumId={album.id} 
