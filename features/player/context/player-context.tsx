@@ -59,57 +59,107 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const nextTrack = useCallback(() => {
-    if (queue.length === 0) return;
-    const nextIdx = (currentIndex + 1) % queue.length;
+    const audio = audioRef.current;
+    const q = queueRef.current;
+    const idx = currentIndexRef.current;
+    const loop = isLoopingRef.current;
+
+    if (q.length === 0) return;
+    const nextIdx = (idx + 1) % q.length;
     
     // If not looping and we've reached the end, don't advance
-    if (!isLooping && currentIndex === queue.length - 1) {
+    if (!loop && idx === q.length - 1) {
+      if (audio) audio.pause();
+      setIsPlaying(false);
       return;
     }
 
-    const track = queue[nextIdx];
+    const track = q[nextIdx];
     intendedTrackIdRef.current = track.id;
+    intendedTrackRef.current = track;
+    currentIndexRef.current = nextIdx;
+    
+    // Explicitly wipe progress for the new track
+    setProgress(0);
+    progressRef.current = 0;
+    initialProgressRef.current = 0;
+    
+    if (audio) {
+      const fullUrl = window.location.origin + `/api/stream/${track.id}`;
+      audio.pause();
+      audio.preload = "auto";
+      audio.src = fullUrl;
+      audio.load();
+      audio.play().catch(e => console.error("[PLAYER] Background auto-advance failed:", e));
+    }
+
     setCurrentIndex(nextIdx);
     setCurrentTrack(track);
-    
-    // Explicitly wipe progress for the new track
-    setProgress(0);
-    progressRef.current = 0;
-    initialProgressRef.current = 0;
-    
+    setDuration(track.duration_sec || 0);
     setIsPlaying(true);
-  }, [queue, currentIndex, isLooping]);
+  }, []);
 
   const prevTrack = useCallback(() => {
-    if (queue.length === 0) return;
+    const audio = audioRef.current;
+    const q = queueRef.current;
+    const idx = currentIndexRef.current;
+    const loop = isLoopingRef.current;
+
+    if (q.length === 0) return;
     
     // If not looping and we're at the start, don't go back
-    if (!isLooping && currentIndex === 0) {
+    if (!loop && idx === 0) {
+      if (audio) {
+        audio.currentTime = 0;
+      }
+      setProgress(0);
+      progressRef.current = 0;
+      initialProgressRef.current = 0;
       return;
     }
 
-    const prevIdx = (currentIndex - 1 + queue.length) % queue.length;
-    const track = queue[prevIdx];
+    const prevIdx = (idx - 1 + q.length) % q.length;
+    const track = q[prevIdx];
     intendedTrackIdRef.current = track.id;
-    setCurrentIndex(prevIdx);
-    setCurrentTrack(track);
+    intendedTrackRef.current = track;
+    currentIndexRef.current = prevIdx;
     
     // Explicitly wipe progress for the new track
     setProgress(0);
     progressRef.current = 0;
     initialProgressRef.current = 0;
     
+    if (audio) {
+      const fullUrl = window.location.origin + `/api/stream/${track.id}`;
+      audio.pause();
+      audio.preload = "auto";
+      audio.src = fullUrl;
+      audio.load();
+      audio.play().catch(e => console.error("[PLAYER] Background auto-advance failed:", e));
+    }
+
+    setCurrentIndex(prevIdx);
+    setCurrentTrack(track);
+    setDuration(track.duration_sec || 0);
     setIsPlaying(true);
-  }, [queue, currentIndex, isLooping]);
+  }, []);
 
   useEffect(() => {
     nextTrackRef.current = nextTrack;
   }, [nextTrack]);
 
   const togglePlay = useCallback(() => {
-    if (!currentTrack) return;
-    setIsPlaying(prev => !prev);
-  }, [currentTrack]);
+    const audio = audioRef.current;
+    if (!audio || !intendedTrackRef.current) return;
+    
+    if (audio.paused) {
+      audio.play().catch(e => console.error("[PLAYER] Play failed:", e));
+      setIsPlaying(true);
+    } else {
+      audio.pause();
+      setIsPlaying(false);
+    }
+  }, []);
 
   const seek = useCallback((time: number) => {
     if (!isFinite(time) || time < 0) return;
@@ -257,31 +307,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     };
     const handleEnded = () => {
       console.log("[PLAYER] Track ended, advancing to next...");
-      const audio = audioRef.current;
-      const q = queueRef.current;
-      const idx = currentIndexRef.current;
-      const loop = isLoopingRef.current;
-      
-      if (!audio || q.length === 0) return;
-      
-      if (!loop && idx === q.length - 1) {
-        nextTrackRef.current();
-        return;
-      }
-      
-      const nextIdx = (idx + 1) % q.length;
-      const track = q[nextIdx];
-      const fullUrl = window.location.origin + `/api/stream/${track.id}`;
-      
-      console.log(`[PLAYER] Background bypass: Synchronously loading next track: ${track.title}`);
-      
-      // Update audio element directly and synchronously to bypass background throttling
-      audio.pause();
-      audio.src = fullUrl;
-      audio.load();
-      audio.play().catch(e => console.error("[PLAYER] Background auto-advance failed:", e));
-      
-      // Tell React to update UI asynchronously
       nextTrackRef.current();
     };
     const handleError = (e: any) => {
