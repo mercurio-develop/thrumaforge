@@ -31,6 +31,15 @@ export function TrackPlayer() {
 
   const [localProgress, setLocalProgress] = useState<number | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const rangeRef = useRef<HTMLInputElement>(null);
+
+  const displayProgress = localProgress !== null ? localProgress : progress;
+
+  useLayoutEffect(() => {
+    if (rangeRef.current && localProgress === null) {
+      rangeRef.current.value = String(progress);
+    }
+  }, [progress, localProgress, duration]);
 
   if (!mounted || !currentTrack) return null;
 
@@ -83,8 +92,6 @@ export function TrackPlayer() {
     );
   }
 
-  const displayProgress = localProgress !== null ? localProgress : progress;
-
   useEffect(() => {
     setLocalProgress(null);
   }, [currentTrack?.id]);
@@ -102,6 +109,7 @@ export function TrackPlayer() {
       {/* Taller hit area wrapper improves mobile touch accuracy */}
       <div className="relative flex-1 flex items-center h-8">
         <input
+          ref={rangeRef}
           type="range"
           value={displayProgress}
           min={0}
