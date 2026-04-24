@@ -1,6 +1,6 @@
-FROM node:20-alpine AS base
+FROM node:20-bookworm-slim AS base
 WORKDIR /app
-RUN apk add --no-cache python3 py3-pip libc6-compat
+RUN apt-get update && apt-get install -y python3 python3-pip && rm -rf /var/lib/apt/lists/*
 
 # ── deps ──────────────────────────────────────────────────────────────────────
 FROM base AS deps
