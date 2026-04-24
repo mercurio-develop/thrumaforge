@@ -56,7 +56,7 @@ export function ArtistFilters({ availableGenres }: ArtistFiltersProps) {
     )}>
       <div className="flex flex-wrap items-center gap-4">
         {isVisible && (
-          <div className="relative flex-1 min-w-[280px] group animate-in fade-in duration-300">
+          <div className="relative flex-1 min-w-0 w-full group animate-in fade-in duration-300">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors z-10" />
             <Input
               placeholder="Search library..."

@@ -27,7 +27,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col relative">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 flex-1 w-full">
         <div className="flex flex-col gap-4 mb-8">
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
