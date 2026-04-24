@@ -227,11 +227,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }
     };
     
-    const handleDurationChange = () => {
-      if (isFinite(audio.duration) && audio.duration > 0) {
-        setDuration(audio.duration);
-      }
-    };
     const handleLoadedMetadata = () => {
       if (initialProgressRef.current > 0) {
         console.log(`[PLAYER] Applying initial progress: ${initialProgressRef.current}`);
@@ -241,6 +236,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       updateMediaSession();
     };
     const handleEnded = () => {
+      console.log("[PLAYER] Track ended, advancing to next...");
       setTimeout(() => nextTrackRef.current(), 100);
     };
     const handleError = (e: any) => {
@@ -313,7 +309,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     audio.addEventListener("timeupdate", handleTimeUpdate);
-    audio.addEventListener("durationchange", handleDurationChange);
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
     audio.addEventListener("ended", handleEnded);
     audio.addEventListener("play", handlePlay);
@@ -322,7 +317,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       audio.removeEventListener("timeupdate", handleTimeUpdate);
-      audio.removeEventListener("durationchange", handleDurationChange);
       audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("play", handlePlay);
@@ -428,7 +422,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       audio.src = fullUrl;
       audio.load();
       srcJustChanged = true;
-      setProgress(0);
+      
+      // Only reset progress to 0 if this isn't an initial load from localStorage
+      if (initialProgressRef.current === 0) {
+        setProgress(0);
+        progressRef.current = 0;
+      }
       setDuration(currentTrack.duration_sec || 0);
     }
 
@@ -445,7 +444,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           console.log(`[PLAYER] Play success: ${currentTrack.title}`);
           setIsTransitioning(false);
         }).catch(err => {
-          if (err.name === "AbortError") {
+          if (err.name === "AbortError" || err.message?.includes("interrupted")) {
             console.log("[PLAYER] Play aborted by browser (expected during rapid swaps)");
             return;
           }
@@ -456,28 +455,23 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       };
 
       // If source is already ready, or we didn't change it, play immediately
-      if (audio.readyState >= 2) {
-        // Even if ready, if we just changed src, wait one tick to ensure 
-        // the browser has processed the load() and cleared old buffers
-        if (srcJustChanged) {
-          setTimeout(executePlay, 50);
-        } else {
-          executePlay();
-        }
+      // readyState 2 = HAVE_CURRENT_DATA, 3 = HAVE_FUTURE_DATA, 4 = HAVE_ENOUGH_DATA
+      if (audio.readyState >= 2 && !srcJustChanged) {
+        executePlay();
       } else {
         // Not ready yet, wait for events
         const onReady = () => {
           audio.removeEventListener("canplay", onReady);
-          audio.removeEventListener("loadstart", onReady);
+          audio.removeEventListener("loadeddata", onReady);
           console.log(`[PLAYER] Ready event received for ${currentTrack.title}`);
           executePlay();
         };
         audio.addEventListener("canplay", onReady);
-        // Backup for some browsers/formats
-        audio.addEventListener("loadstart", onReady);
+        // Backup for some browsers/formats (loadeddata guarantees at least the first frame)
+        audio.addEventListener("loadeddata", onReady);
         return () => {
           audio.removeEventListener("canplay", onReady);
-          audio.removeEventListener("loadstart", onReady);
+          audio.removeEventListener("loadeddata", onReady);
         };
       }
     } else {
