@@ -9,6 +9,8 @@ import { Navbar } from "@/components/navbar";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { AdminProvider } from "@/features/admin/context/admin-context";
 
+import { getSessionUser } from "@/lib/server/auth";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -32,11 +34,14 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getSessionUser();
+  const canBeAdmin = !!user?.isAdmin;
+
   return (
     <html
       lang="en"
@@ -54,7 +59,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <NuqsAdapter>
-            <AdminProvider>
+            <AdminProvider canBeAdmin={canBeAdmin}>
             <PlayerProvider>
               <Suspense fallback={<div className="h-16 border-b bg-card/50" />}>
                 <Navbar />

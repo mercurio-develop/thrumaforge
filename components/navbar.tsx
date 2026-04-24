@@ -16,7 +16,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === "/" || pathname === homePath();
-  const { isAdmin, toggleAdmin } = useAdmin();
+  const { isAdmin, toggleAdmin, canBeAdmin } = useAdmin();
   const [mounted, setMounted] = useState(false);
   const [onlineCount, setOnlineCount] = useState(1);
   
@@ -73,7 +73,7 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          {mounted && isAdmin && (
+          {mounted && isAdmin && canBeAdmin && (
             <>
               <Link href="/admin" className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-all">
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -88,7 +88,7 @@ export function Navbar() {
             </>
           )}
 
-          {mounted && !isAdmin && (
+          {mounted && !isAdmin && canBeAdmin && (
             <Button
               variant="ghost"
               size="icon"
@@ -100,7 +100,7 @@ export function Navbar() {
             </Button>
           )}
 
-          {mounted && isAdmin && (
+          {mounted && isAdmin && canBeAdmin && (
             <div className="hidden sm:block mr-1 pr-4 border-r border-primary/5">
               <CreateArtistDialog />
             </div>
