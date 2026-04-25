@@ -164,6 +164,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const seek = useCallback((time: number) => {
     if (!isFinite(time) || time < 0) return;
     if (audioRef.current) {
+      initialProgressRef.current = 0;
       audioRef.current.currentTime = time;
       setProgress(time);
     }
@@ -277,6 +278,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleTimeUpdate = () => {
+      // If we are waiting to apply an initial seek, ignore time updates of 0
+      if (initialProgressRef.current > 0 && audio.currentTime < 1) {
+        return; 
+      }
+
       if (Math.abs(audio.currentTime - progressRef.current) > 0.5) {
         setProgress(audio.currentTime);
         progressRef.current = audio.currentTime;
@@ -360,6 +366,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const handlePlay = () => {
       setIsPlaying(true);
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+
+      // Safari often zeroes out currentTime when transitioning from paused to playing
+      // without prior interaction. Re-apply the initial seek here as it is guaranteed to work.
+      if (initialProgressRef.current > 0) {
+        console.log(`[PLAYER] Forcing seek to initial progress upon play: ${initialProgressRef.current}`);
+        try {
+          audio.currentTime = initialProgressRef.current;
+        } catch (e) {
+          console.warn("[PLAYER] Failed to seek to initial progress in play event", e);
+        }
+        initialProgressRef.current = 0;
+      }
+
       requestWakeLock();
     };
     const handlePause = () => {
