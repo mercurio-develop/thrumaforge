@@ -3,7 +3,7 @@ services:
     build: .
     container_name: thrumaforge
     ports:
-      - "3000:3000"
+      - "6666:3000"
     volumes:
       # Music library — read-only mount (set MUSIC_PATH in .env)
       - ${MUSIC_PATH:-/mnt/music}:${MUSIC_PATH:-/mnt/music}:ro
