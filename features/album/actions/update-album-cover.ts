@@ -4,8 +4,14 @@ import { getDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { writeFile } from "fs/promises";
 import path from "path";
+import { getSessionUser } from "@/lib/server/auth";
 
 export async function updateAlbumCover(albumId: number, formData: FormData) {
+  if (process.env.NODE_ENV === "production") return { error: "Cover updates are disabled in production." };
+  
+  const user = await getSessionUser();
+  if (!user?.isAdmin) return { error: "Unauthorized" };
+
   const file = formData.get("image") as File;
   if (!file) return { error: "No file provided" };
 

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Camera, Music2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { updateAlbumCover } from "../actions/update-album-cover";
+import { useAdmin } from "@/features/admin/context/admin-context";
 
 export function AlbumCover({ 
   albumId, 
@@ -15,10 +16,13 @@ export function AlbumCover({
   title: string; 
   coverPath: string | null;
 }) {
+  const { isAdmin } = useAdmin();
   const [isHovering, setIsHovering] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [timestamp, setTimestamp] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const canEdit = isAdmin && process.env.NODE_ENV !== "production";
 
   useEffect(() => {
     setTimestamp(Date.now());
@@ -75,29 +79,33 @@ export function AlbumCover({
       )}
 
       {/* Hover Overlay */}
-      <div 
-        className={`absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 transition-opacity duration-200 cursor-pointer ${
-          isHovering || isUploading ? "opacity-100" : "opacity-0"
-        }`}
-        onClick={() => !isUploading && fileInputRef.current?.click()}
-      >
-        {isUploading ? (
-          <Loader2 className="h-8 w-8 text-white animate-spin" />
-        ) : (
-          <>
-            <Camera className="h-8 w-8 text-white" />
-            <span className="text-white text-xs font-bold uppercase tracking-wider">Update</span>
-          </>
-        )}
-      </div>
+      {canEdit && (
+        <div 
+          className={`absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 transition-opacity duration-200 cursor-pointer ${
+            isHovering || isUploading ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={() => !isUploading && fileInputRef.current?.click()}
+        >
+          {isUploading ? (
+            <Loader2 className="h-8 w-8 text-white animate-spin" />
+          ) : (
+            <>
+              <Camera className="h-8 w-8 text-white" />
+              <span className="text-white text-xs font-bold uppercase tracking-wider">Update</span>
+            </>
+          )}
+        </div>
+      )}
 
-      <input
-        type="file"
-        ref={fileInputRef}
-        className="hidden"
-        accept="image/*"
-        onChange={handleFileChange}
-      />
+      {canEdit && (
+        <input
+          type="file"
+          ref={fileInputRef}
+          className="hidden"
+          accept="image/*"
+          onChange={handleFileChange}
+        />
+      )}
     </div>
   );
 }
