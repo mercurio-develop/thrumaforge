@@ -49,7 +49,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body 
-        className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-300"
+        className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-300 overflow-x-hidden"
         suppressHydrationWarning
       >
         <ThemeProvider

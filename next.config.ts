@@ -2,9 +2,6 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  turbopack: {
-    root: __dirname,
-  },
   images: { unoptimized: true },
   serverExternalPackages: ["better-sqlite3"],
   // Allow tunnel domains to access the dev server (RSC re-renders, API routes)

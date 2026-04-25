@@ -298,13 +298,21 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleLoadedMetadata = () => {
-      if (initialProgressRef.current > 0) {
-        console.log(`[PLAYER] Applying initial progress: ${initialProgressRef.current}`);
-        audio.currentTime = initialProgressRef.current;
-        initialProgressRef.current = 0; 
-      }
       updateMediaSession();
     };
+
+    const handleCanPlay = () => {
+      if (initialProgressRef.current > 0) {
+        console.log(`[PLAYER] Applying initial progress: ${initialProgressRef.current}`);
+        try {
+          audio.currentTime = initialProgressRef.current;
+          initialProgressRef.current = 0; 
+        } catch (err) {
+          console.warn("[PLAYER] Failed to seek to initial progress on canplay", err);
+        }
+      }
+    };
+
     const handleEnded = () => {
       console.log("[PLAYER] Track ended, advancing to next...");
       nextTrackRef.current();
@@ -381,6 +389,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     audio.addEventListener("timeupdate", handleTimeUpdate);
     audio.addEventListener("durationchange", handleDurationChange);
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
+    audio.addEventListener("canplay", handleCanPlay);
     audio.addEventListener("ended", handleEnded);
     audio.addEventListener("play", handlePlay);
     audio.addEventListener("pause", handlePause);
@@ -390,6 +399,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       audio.removeEventListener("timeupdate", handleTimeUpdate);
       audio.removeEventListener("durationchange", handleDurationChange);
       audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      audio.removeEventListener("canplay", handleCanPlay);
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("play", handlePlay);
       audio.removeEventListener("pause", handlePause);

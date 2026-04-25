@@ -98,10 +98,6 @@ export function TrackPlayer() {
     );
   }
 
-  useEffect(() => {
-    setLocalProgress(null);
-  }, [currentTrack?.id]);
-
   const handleSeekEnd = () => {
     if (localProgress !== null) {
       seek(localProgress);
