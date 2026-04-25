@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Music, Disc, Loader2, PlusCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -183,11 +184,18 @@ export function AddAlbumDialog({ artistId }: AddAlbumDialogProps) {
                         onClick={() => handleAssign(album.id, album.title)}
                         className="flex items-center gap-4 px-4 py-3 rounded-2xl hover:bg-primary/5 text-left transition-all group disabled:opacity-50"
                       >
-                        <div className="h-12 w-12 shrink-0 rounded-xl bg-zinc-900 flex items-center justify-center overflow-hidden border border-white/5 shadow-lg group-hover:scale-105 transition-transform">
+                        <div className="h-12 w-12 shrink-0 rounded-xl bg-zinc-900 flex items-center justify-center overflow-hidden border border-white/5 shadow-lg group-hover:scale-105 transition-transform relative">
                           {album.cover_path ? (
-                            <img src={`/api/cover/${album.id}`} alt="" className="w-full h-full object-cover" />
+                            <Image 
+                              src={`/api/cover/${album.id}`} 
+                              alt="" 
+                              fill
+                              sizes="48px"
+                              quality={60}
+                              className="object-cover" 
+                            />
                           ) : (
-                            <Disc className="h-6 w-6 text-primary opacity-30" />
+                            <Disc className="h-6 w-6 text-primary opacity-30 relative z-10" />
                           )}
                         </div>
                         <div className="flex flex-col min-w-0 flex-1">

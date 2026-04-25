@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Music2 } from "lucide-react";
 import type { Album } from "@/lib/types";
 import { FormatBadge } from "./format-badge";
@@ -23,10 +24,13 @@ export function AlbumCard({ album }: { album: Album }) {
     <Link href={albumPath(album.id)} className="group flex flex-col gap-3">
       <div className="aspect-square w-full rounded-2xl overflow-hidden bg-muted/30 flex items-center justify-center relative border border-primary/5 group-hover:border-primary/20 group-hover:shadow-2xl group-hover:shadow-primary/5 transition-all duration-300">
         {imgSrc ? (
-          <img
+          <Image
             src={imgSrc}
             alt={album.title}
-            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            quality={60}
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
           <Music2 className="h-12 w-12 text-muted-foreground opacity-30 group-hover:opacity-50 transition-opacity" />

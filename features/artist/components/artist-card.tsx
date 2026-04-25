@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Disc3 } from "lucide-react";
 import { artistPath } from "@/paths";
 import type { ArtistSummary } from "@/features/artist/queries/get-artists";
@@ -25,11 +26,14 @@ export function ArtistCard({ artist }: { artist: ArtistSummary }) {
     <Link href={artistPath(artist.id)} className="group flex flex-col gap-3">
       <div className="aspect-square w-full rounded-2xl overflow-hidden bg-muted/30 flex items-center justify-center relative border border-primary/5 group-hover:border-primary/20 group-hover:shadow-2xl group-hover:shadow-primary/5 transition-all duration-300">
         {hasImage && imgSrc ? (
-          <img
+          <Image
             src={imgSrc}
             alt={artist.name}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            quality={60}
             onError={() => setImgError(true)}
-            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
           <Disc3 className="h-12 w-12 text-muted-foreground opacity-30 group-hover:opacity-50 transition-opacity" />

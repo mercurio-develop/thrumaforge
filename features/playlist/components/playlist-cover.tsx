@@ -1,6 +1,7 @@
 "use client";
 
 import { ListMusic, ImageIcon } from "lucide-react";
+import Image from "next/image";
 import { updatePlaylistCover } from "../actions/update-playlist-cover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -48,10 +49,13 @@ export function PlaylistCover({
       )}
     >
       {coverPath ? (
-        <img 
+        <Image 
           src={coverPath} 
           alt={name} 
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+          fill
+          sizes={isLarge ? "128px" : "48px"}
+          quality={60}
+          className="object-cover transition-transform duration-500 group-hover:scale-110"
           onError={(e) => {
             (e.target as HTMLImageElement).style.display = "none";
           }}

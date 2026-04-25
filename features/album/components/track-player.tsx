@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useLayoutEffect, useState, useEffect } from "react";
+import Image from "next/image";
 import {
   Play, Pause, SkipBack, SkipForward, Music2, ExternalLink,
   Repeat, Volume2, Volume1, VolumeX, ChevronDown, ChevronUp,
@@ -62,8 +63,18 @@ export function TrackPlayer() {
       <div className="fixed bottom-0 left-0 right-0 z-[100] bg-black/95 backdrop-blur-3xl border-t border-primary/10 px-4 py-2 animate-in slide-in-from-bottom duration-300">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="h-8 w-8 rounded-lg bg-zinc-900 flex items-center justify-center shrink-0 border border-primary/10">
-              <Music2 className="h-4 w-4 text-primary opacity-50" />
+            <div className="h-8 w-8 rounded-lg bg-zinc-900 flex items-center justify-center shrink-0 border border-primary/10 relative overflow-hidden">
+              <Music2 className="h-4 w-4 text-primary opacity-50 absolute" />
+              {currentTrack.album_id && (
+                <Image 
+                  src={`/api/cover/${currentTrack.album_id}`} 
+                  alt="" 
+                  fill
+                  sizes="32px"
+                  quality={50}
+                  className="object-cover relative z-10"
+                />
+              )}
             </div>
             <div className="flex flex-col min-w-0">
               <span className="truncate text-[11px] font-bold text-foreground leading-tight">{currentTrack.title}</span>
@@ -150,8 +161,18 @@ export function TrackPlayer() {
       {/* Mobile Player */}
       <div className="md:hidden px-6 pt-4 pb-6 space-y-4">
         <div className="flex items-center gap-4 min-w-0 pr-8">
-          <div className="h-12 w-12 rounded-2xl bg-zinc-900 flex items-center justify-center shrink-0 border border-primary/10 overflow-hidden shadow-2xl">
-            <Music2 className="h-6 w-6 text-primary opacity-50" />
+          <div className="h-12 w-12 rounded-2xl bg-zinc-900 flex items-center justify-center shrink-0 border border-primary/10 overflow-hidden shadow-2xl relative">
+            <Music2 className="h-6 w-6 text-primary opacity-50 absolute" />
+            {currentTrack.album_id && (
+              <Image 
+                src={`/api/cover/${currentTrack.album_id}`} 
+                alt="" 
+                fill
+                sizes="48px"
+                quality={50}
+                className="object-cover relative z-10"
+              />
+            )}
           </div>
           <div className="flex flex-col min-w-0 flex-1">
             <span className="truncate text-base font-bold leading-tight tracking-tight">{currentTrack.title}</span>
@@ -204,16 +225,16 @@ export function TrackPlayer() {
             <div className="h-14 w-14 rounded-2xl bg-zinc-900 flex items-center justify-center shrink-0 overflow-hidden border border-primary/10 shadow-2xl relative">
               <Music2 className="h-7 w-7 text-primary opacity-40 absolute" />
               {currentTrack.album_id && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img 
+                <Image 
                   src={`/api/cover/${currentTrack.album_id}`} 
                   alt="" 
-                  className="w-full h-full object-cover relative z-10"
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  fill
+                  sizes="56px"
+                  quality={50}
+                  className="object-cover relative z-10"
                 />
               )}
-            </div>
-            <div className="flex flex-col min-w-0">
+            </div>            <div className="flex flex-col min-w-0">
               <span className="truncate text-sm font-bold tracking-tight">{currentTrack.title}</span>
               <Link href={contextHref}
                 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary flex items-center gap-1.5 transition-colors mt-1 opacity-70">

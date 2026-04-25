@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Camera, Disc3 } from "lucide-react";
 import { toast } from "sonner";
@@ -57,10 +58,13 @@ export function ArtistAvatar({ artistId, thumbnailPath, name }: ArtistAvatarProp
       title={isAdmin ? "Click to change photo" : undefined}
     >
       {imgSrc ? (
-        <img 
+        <Image 
           src={imgSrc} 
           alt={name} 
-          className="object-cover w-full h-full group-hover/avatar:scale-110 transition-transform duration-700" 
+          fill
+          sizes="128px"
+          quality={75}
+          className="object-cover group-hover/avatar:scale-110 transition-transform duration-700" 
           onError={() => setImgError(true)}
         />
       ) : (

@@ -4,7 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="cc78eabb-7e76-4f4d-a77e-bf89f1492998" name="Changes" comment="" />
+    <list default="true" id="cc78eabb-7e76-4f4d-a77e-bf89f1492998" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/app/layout.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/layout.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/features/player/context/player-context.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/features/player/context/player-context.tsx" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -104,7 +107,7 @@
       <updated>1776622692311</updated>
       <workItem from="1776622693156" duration="26574000" />
       <workItem from="1776718483571" duration="22881000" />
-      <workItem from="1776970284986" duration="12267000" />
+      <workItem from="1776970284986" duration="24061000" />
     </task>
     <servers />
   </component>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Music2 } from "lucide-react";
 import { toast } from "sonner";
@@ -134,24 +135,28 @@ export function DraggableAlbumGrid({ albums, allArtists, currentArtistId }: Drag
                     : "border-transparent bg-muted/50 hover:bg-muted"
                 }`}
               >
-                <div className="h-12 w-12 rounded-md overflow-hidden bg-muted flex items-center justify-center">
+                <div className="h-12 w-12 rounded-md overflow-hidden bg-muted flex items-center justify-center relative">
                   {artist.thumbnail_path ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={`/api/artists/${artist.id}/thumbnail`}
                       alt={artist.name}
-                      className="object-cover w-full h-full"
+                      fill
+                      sizes="48px"
+                      quality={60}
+                      className="object-cover relative z-10"
                     />
                   ) : artist.cover_album_id && artist.cover_path ? (
                     // Fallback to API only if we have reason to believe a cover exists
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={`/api/cover/${artist.cover_album_id}`}
                       alt={artist.name}
-                      className="object-cover w-full h-full"
+                      fill
+                      sizes="48px"
+                      quality={60}
+                      className="object-cover relative z-10"
                     />
                   ) : (
-                    <Music2 className="h-5 w-5 text-muted-foreground" />
+                    <Music2 className="h-5 w-5 text-muted-foreground relative z-10" />
                   )}
                 </div>
                 <p className="text-xs font-medium text-center line-clamp-2 max-w-[80px]">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import { Camera, Music2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { updateAlbumCover } from "../actions/update-album-cover";
@@ -61,11 +62,13 @@ export function AlbumCover({
       onMouseLeave={() => setIsHovering(false)}
     >
       {imgSrc ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={imgSrc}
           alt={title}
-          className="object-cover w-full h-full"
+          fill
+          sizes="160px"
+          quality={75}
+          className="object-cover"
         />
       ) : (
         <Music2 className="h-16 w-16 text-muted-foreground" />
