@@ -464,6 +464,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           setCurrentTrack(track);
           if (track) {
             intendedTrackIdRef.current = track.id;
+            intendedTrackRef.current = track;
             setDuration(track.duration_sec || 0);
           }
           setProgress(parsed.progress || 0);
