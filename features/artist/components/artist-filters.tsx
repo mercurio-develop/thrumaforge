@@ -59,7 +59,7 @@ export function ArtistFilters({ availableGenres }: ArtistFiltersProps) {
           <div className="relative flex-1 min-w-0 w-full group animate-in fade-in duration-300">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors z-10" />
             <Input
-              placeholder="Search library..."
+              placeholder="Search a Artist, Album, or Song..."
               value={localQ}
               onChange={(e) => {
                 setLocalQ(e.target.value);

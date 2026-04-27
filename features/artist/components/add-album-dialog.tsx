@@ -161,7 +161,7 @@ export function AddAlbumDialog({ artistId }: AddAlbumDialogProps) {
                 <div className="relative group">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                   <Input
-                    placeholder="Type to search library..."
+                    placeholder="Type to search albums, e.g. 'The Beatles'..."
                     className="pl-11 bg-muted/30 border-border/10 focus-visible:ring-primary/20 h-11 text-sm font-semibold rounded-2xl px-5 transition-all"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
