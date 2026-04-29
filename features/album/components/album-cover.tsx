@@ -24,10 +24,6 @@ export function AlbumCover({
 
   const canEdit = isAdmin && process.env.NODE_ENV !== "production";
 
-  useEffect(() => {
-    setTimestamp(Date.now());
-  }, [coverPath]);
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -42,6 +38,7 @@ export function AlbumCover({
         toast.error(`Failed to update cover: ${res.error}`);
       } else {
         toast.success("Album cover updated!");
+        setTimestamp(Date.now());
       }
     } catch (err) {
       toast.error("An unexpected error occurred");
