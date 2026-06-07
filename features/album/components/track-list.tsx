@@ -202,10 +202,7 @@ export function TrackList({
                     className="text-right pr-6"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className={cn(
-                      "flex items-center justify-end gap-1.5 transition-all duration-300",
-                      isDesktop ? "opacity-0 group-hover:opacity-100" : "opacity-100"
-                    )}>
+                    <div className="flex items-center justify-end gap-1.5 transition-all duration-300">
                       {context?.type === "playlist" ? (
                         <Button
                           size="sm"

@@ -8,7 +8,8 @@
     "start": "next start -p 3003",
     "scan": "python3 music_cli.py scan '/media/tushita/TUSHITA_W11_DATA/music'",
     "sync": "python3 music_cli.py sync",
-    "fetch-covers": "python3 music_cli.py fetch-covers"
+    "download-covers": "python3 music_cli.py download-covers",
+    "refresh": "python3 music_cli.py refresh '/media/tushita/TUSHITA_W11_DATA/music' --execute"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",

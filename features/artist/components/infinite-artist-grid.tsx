@@ -113,7 +113,15 @@ export function InfiniteArtistGrid({
     // Ignore if this is just the initial mount rehydration
     if (cache && cache.filters === filterKey) return;
 
-    setArtists(initialArtists);
+    // Deduplicate initial artists just in case
+    const uniqueInitial = initialArtists.reduce((acc, current) => {
+      if (!acc.find(a => a.id === current.id)) {
+        acc.push(current);
+      }
+      return acc;
+    }, [] as ArtistSummary[]);
+
+    setArtists(uniqueInitial);
     setOffset(initialArtists.length);
     setHasMore(initialArtists.length >= 50);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -138,7 +146,11 @@ export function InfiniteArtistGrid({
       const res = await fetch(`/api/artists?${sp.toString()}`);
       if (res.ok) {
         const newData: ArtistSummary[] = await res.json();
-        setArtists((prev) => [...prev, ...newData]);
+        setArtists((prev) => {
+          const existingIds = new Set(prev.map(a => a.id));
+          const filteredNew = newData.filter(a => !existingIds.has(a.id));
+          return [...prev, ...filteredNew];
+        });
         setOffset((prev) => prev + newData.length);
         setHasMore(newData.length >= 50 && (offset + newData.length) < total);
       }

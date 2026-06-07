@@ -16,9 +16,11 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json({ ok: true, isAdmin: isActuallyAdmin });
     
     // Set cookie on the response object
+    const isHttps = req.headers.get("x-forwarded-proto") === "https" ||
+      req.nextUrl.protocol === "https:";
     res.cookies.set(COOKIE_NAME, token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       maxAge: COOKIE_MAX_AGE,
       path: "/",

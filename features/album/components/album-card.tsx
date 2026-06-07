@@ -41,10 +41,7 @@ export function AlbumCard({ album }: { album: Album }) {
           </div>
         )}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
-          <AlbumPlayButton album={album} className={cn(
-            "transition-all duration-300 shadow-2xl shadow-primary/40",
-            isDesktop ? "opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100" : "opacity-100 scale-90"
-          )} />
+          <AlbumPlayButton album={album} className="transition-all duration-300 shadow-2xl shadow-primary/40 scale-90 group-hover:scale-100" />
         </div>
       </div>
 

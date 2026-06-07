@@ -83,6 +83,9 @@ def clean_name(name: str, artist_name: Optional[str] = None) -> str:
         r"\s*[\[\(](torrents?|rutracker|nnm[\-\s]?club|piratebay|tpb|nyaa|kinozal|bitme|redacted|what\.cd)[\]\)]\s*",
         " ", name, flags=re.IGNORECASE,
     )
+    # Strip years in parentheses (e.g. (1988))
+    name = re.sub(r"\s*\(\d{4}\)\s*", " ", name)
+
     # Strip tech/format tags in brackets
     tech = (
         r"(flac|mp3|aac|ogg|opus|alac|wav|ape|wv|\d+\s*kbps|\d+[\-\s]?bit|hi[\-\s]?res|lossless"
@@ -105,7 +108,7 @@ def clean_name(name: str, artist_name: Optional[str] = None) -> str:
     bare_tech = (
         r"(flac\d*|mp3|aac|ogg|opus|alac|wav|ape|wv"
         r"|\d+kbps|\d+[\-\s]?bit|\d+[-x]\d+khz?|\d+[-x]\d+"
-        r"|hi[\-\s]?res|web[\-\s]?dl?|web|(digital\s+)?single|ep|lp)"
+        r"|hi[\-\s]?res|web[\-\s]?dl?|web|(digital\s+)?single|ep|lp|de)"
     )
     name = re.sub(rf"(\s+{bare_tech})+$", "", name, flags=re.IGNORECASE)
     # Strip years
@@ -308,9 +311,9 @@ def _clean_albums(conn: sqlite3.Connection, execute: bool, lib_root: Path) -> No
         # Step 2: Handle folder rename/merge on disk
         if lib_root:
             track = conn.execute(
-                "SELECT file_path FROM tracks WHERE album_id = ? LIMIT 1", (al_id,)
+                "SELECT file_path FROM tracks WHERE album_id = ? AND file_path IS NOT NULL LIMIT 1", (al_id,)
             ).fetchone()
-            if track:
+            if track and track["file_path"]:
                 p = Path(track["file_path"])
                 if p.exists():
                     old_f = p.parent
@@ -346,7 +349,7 @@ def _clean_albums(conn: sqlite3.Connection, execute: bool, lib_root: Path) -> No
 
 def _fix_paths(conn: sqlite3.Connection, execute: bool) -> None:
     """Fix duplicated dir segments: Artist/Album/Album/track → Artist/Album/track."""
-    for t in conn.execute("SELECT id, file_path FROM tracks").fetchall():
+    for t in conn.execute("SELECT id, file_path FROM tracks WHERE file_path IS NOT NULL").fetchall():
         p = Path(t["file_path"])
         parts = p.parts
         if len(parts) > 2 and parts[-2] == parts[-3]:
@@ -361,7 +364,7 @@ def _prune_missing_tracks(conn: sqlite3.Connection, execute: bool) -> None:
     """Remove tracks from DB if the file no longer exists on disk."""
     to_delete = []
     for t in conn.execute("SELECT id, file_path FROM tracks").fetchall():
-        if not Path(t["file_path"]).exists():
+        if not t["file_path"] or not Path(t["file_path"]).exists():
             to_delete.append(t["id"])
     
     if to_delete:
@@ -517,6 +520,34 @@ def scan(
 
 
 @app.command()
+def refresh(
+    root: Path = typer.Argument(..., help="Root music directory"),
+    execute: bool = typer.Option(False, "--execute", help="Apply changes (default: dry run)"),
+    cover_limit: int = typer.Option(50, "--covers", help="Number of covers to download"),
+) -> None:
+    """Full library update: scan new files, clean names, sync folders, and fetch covers."""
+    logging.info(f"🚀 Starting library refresh for: {root}")
+    
+    # 1. Ingest (Scan for new tracks)
+    logging.info("--- Step 1: Scanning for new tracks ---")
+    scan(root=root, library_name=None, new_only=True, verbose=False)
+    
+    # 2. Sync (Clean names + Folder structure cleanup + Prune)
+    logging.info("--- Step 2: Cleaning names and synchronizing folder structure ---")
+    sync(execute=execute, dest=None)
+    
+    # 3. Fetch Covers
+    if execute:
+        logging.info("--- Step 3: Fetching missing covers ---")
+        try:
+            download_covers(limit=cover_limit)
+        except Exception as e:
+            logging.error(f"Error downloading covers: {e}")
+    
+    logging.info("✅ Refresh complete!")
+
+
+@app.command()
 def ingest(
     root: Path = typer.Argument(..., help="Root music directory"),
     library_name: Optional[str] = typer.Option(None),
@@ -584,7 +615,8 @@ def sync(
     base = dest or lib_r
     tracks = conn.execute(
         "SELECT t.id, t.file_path, a.title AS alb_t, ar.name AS art_n, a.year "
-        "FROM tracks t JOIN albums a ON t.album_id = a.id JOIN artists ar ON a.artist_id = ar.id"
+        "FROM tracks t JOIN albums a ON t.album_id = a.id JOIN artists ar ON a.artist_id = ar.id "
+        "WHERE t.file_path IS NOT NULL"
     ).fetchall()
 
     # Build per-source-dir move plan: {src_dir: [(old, new, track_id), ...]}
