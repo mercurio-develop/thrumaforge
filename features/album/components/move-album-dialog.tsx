@@ -14,6 +14,7 @@ import { useAdmin } from "@/features/admin/context/admin-context";
 import { artistPath } from "@/paths";
 import { cn } from "@/lib/utils";
 import type { ArtistSummary } from "@/features/artist/queries/get-artists";
+import { updateAlbumAction } from "@/features/album/actions/update-album";
 
 interface MoveAlbumDialogProps {
   albumId: number;
@@ -43,19 +44,14 @@ export function MoveAlbumDialog({ albumId, currentArtistId, allArtists }: MoveAl
   const handleMove = async (targetArtistId: number, artistName: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/albums/${albumId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artist_id: targetArtistId }),
-      });
+      const res = await updateAlbumAction(albumId, { artist_id: targetArtistId });
 
-      if (res.ok) {
+      if (res.success) {
         toast.success(`Moved to ${artistName}`);
         setOpen(false);
         router.push(artistPath(targetArtistId));
       } else {
-        const { error } = await res.json();
-        toast.error(error ?? "Failed to move album");
+        toast.error(res.error ?? "Failed to move album");
       }
     } catch (err) {
       toast.error("An error occurred while moving the album");
@@ -83,19 +79,14 @@ export function MoveAlbumDialog({ albumId, currentArtistId, allArtists }: MoveAl
       const newArtist = await artistRes.json();
       
       // 2. Move album
-      const moveRes = await fetch(`/api/albums/${albumId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artist_id: newArtist.id }),
-      });
+      const res = await updateAlbumAction(albumId, { artist_id: newArtist.id });
 
-      if (moveRes.ok) {
+      if (res.success) {
         toast.success(`Artist "${search.trim()}" created and album moved`);
         setOpen(false);
         router.push(artistPath(newArtist.id));
       } else {
-        const { error } = await moveRes.json();
-        throw new Error(error ?? "Failed to move album after creation");
+        throw new Error(res.error ?? "Failed to move album after creation");
       }
     } catch (err: any) {
       toast.error(err.message);

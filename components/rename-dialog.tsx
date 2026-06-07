@@ -17,12 +17,13 @@ import {
 interface RenameDialogProps {
   label: string;
   currentName: string;
-  apiPath: string;
+  apiPath?: string;
+  action?: (name: string, merge: boolean) => Promise<{ success?: boolean; error?: string; targetId?: number } | { ok?: boolean; error?: string; targetId?: number } | void>;
   onSuccess?: () => void;
   triggerClassName?: string;
 }
 
-export function RenameDialog({ label, currentName, apiPath, onSuccess, triggerClassName }: RenameDialogProps) {
+export function RenameDialog({ label, currentName, apiPath, action, onSuccess, triggerClassName }: RenameDialogProps) {
   const { isAdmin } = useAdmin();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -44,28 +45,51 @@ export function RenameDialog({ label, currentName, apiPath, onSuccess, triggerCl
     if (!trimmed || (trimmed === currentName && !merge)) { setOpen(false); return; }
     setLoading(true);
     try {
-      const res = await fetch(apiPath, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmed, merge }),
-      });
+      if (action) {
+        const res = await action(trimmed, merge);
+        const success = res && ('success' in res ? res.success : 'ok' in res ? res.ok : true);
+        const error = res && 'error' in res ? res.error : undefined;
+        const targetId = res && 'targetId' in res ? res.targetId : undefined;
+        
+        if (success) {
+          toast.success(merge ? "Artists merged" : `${label} renamed`);
+          setOpen(false);
+          onSuccess?.();
 
-      const data = await res.json().catch(() => ({}));
-
-      if (res.ok) {
-        toast.success(merge ? "Artists merged" : `${label} renamed`);
-        setOpen(false);
-        onSuccess?.();
-
-        if (label === "Artist" && data.targetId) {
-          router.push(artistPath(data.targetId));
+          if (label === "Artist" && targetId) {
+            router.push(artistPath(targetId));
+          } else {
+            router.refresh();
+          }
+        } else if (error === "CONFLICT" && label === "Artist" && !merge) {
+          setShowMergeConfirm(true);
         } else {
-          router.refresh();
+          toast.error(error ?? "Rename failed");
         }
-      } else if (res.status === 409 && label === "Artist" && !merge) {
-        setShowMergeConfirm(true);
-      } else {
-        toast.error(data.error ?? "Rename failed");
+      } else if (apiPath) {
+        const res = await fetch(apiPath, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: trimmed, merge }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+          toast.success(merge ? "Artists merged" : `${label} renamed`);
+          setOpen(false);
+          onSuccess?.();
+
+          if (label === "Artist" && data.targetId) {
+            router.push(artistPath(data.targetId));
+          } else {
+            router.refresh();
+          }
+        } else if (res.status === 409 && label === "Artist" && !merge) {
+          setShowMergeConfirm(true);
+        } else {
+          toast.error(data.error ?? "Rename failed");
+        }
       }
     } catch (err) {
       toast.error("An error occurred");

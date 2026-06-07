@@ -2,7 +2,7 @@
 
 import { useQueryState } from "nuqs";
 import { cn } from "@/lib/utils";
-import { useMemo, useRef, useEffect } from "react";
+import { useMemo, useRef } from "react";
 
 interface VerticalAlphabetIndexProps {
   availableLetters: string[];

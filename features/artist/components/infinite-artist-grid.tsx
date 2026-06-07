@@ -96,7 +96,6 @@ export function InfiniteArtistGrid({
   // 3. Save cache on unmount (navigation) or when data changes
   useEffect(() => {
     return () => {
-      if (!mountedRef.current) return;
       // When unmounting, save the absolute latest state
       setScrollCache({
         artists,

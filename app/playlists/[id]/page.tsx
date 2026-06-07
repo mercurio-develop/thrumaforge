@@ -8,6 +8,7 @@ import { playlistsPath } from "@/paths";
 import { getPlaylists } from "@/features/playlist/queries/get-playlists";
 import { PlaylistCover } from "@/features/playlist/components/playlist-cover";
 import { DeleteDialog } from "@/components/delete-dialog";
+import { deletePlaylistAction } from "@/features/playlist/actions/delete-playlist";
 
 interface PlaylistPageProps {
   params: Promise<{ id: string }>;
@@ -55,7 +56,7 @@ export default async function PlaylistPage({ params }: PlaylistPageProps) {
               <DeleteDialog
                 label="Playlist"
                 itemName={playlist.name}
-                apiPath={`/api/playlists/${playlist.id}`}
+                action={deletePlaylistAction.bind(null, playlist.id)}
                 redirectPath={playlistsPath()}
               />
             </div>

@@ -15,7 +15,8 @@ import {
 interface DeleteDialogProps {
   label: string;
   itemName: string;
-  apiPath: string;
+  apiPath?: string;
+  action?: () => Promise<{ success?: boolean; error?: string } | { ok?: boolean; error?: string } | void>;
   redirectPath?: string;
   triggerClassName?: string;
   variant?: "ghost" | "outline" | "destructive" | "secondary";
@@ -27,6 +28,7 @@ export function DeleteDialog({
   label, 
   itemName, 
   apiPath, 
+  action,
   redirectPath, 
   triggerClassName,
   variant = "ghost",
@@ -43,20 +45,38 @@ export function DeleteDialog({
   const handleDelete = async () => {
     setLoading(true);
     try {
-      const res = await fetch(apiPath, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        toast.success(`${label} deleted`);
-        setOpen(false);
-        if (redirectPath) {
-          router.push(redirectPath);
+      if (action) {
+        const res = await action();
+        const success = res && ('success' in res ? res.success : 'ok' in res ? res.ok : true);
+        const error = res && 'error' in res ? res.error : undefined;
+        
+        if (success) {
+          toast.success(`${label} deleted`);
+          setOpen(false);
+          if (redirectPath) {
+            router.push(redirectPath);
+          } else {
+            router.refresh();
+          }
         } else {
-          router.refresh();
+          toast.error(error ?? `Failed to delete ${label.toLowerCase()}`);
         }
-      } else {
-        const { error } = await res.json().catch(() => ({}));
-        toast.error(error ?? `Failed to delete ${label.toLowerCase()}`);
+      } else if (apiPath) {
+        const res = await fetch(apiPath, {
+          method: "DELETE",
+        });
+        if (res.ok) {
+          toast.success(`${label} deleted`);
+          setOpen(false);
+          if (redirectPath) {
+            router.push(redirectPath);
+          } else {
+            router.refresh();
+          }
+        } else {
+          const { error } = await res.json().catch(() => ({}));
+          toast.error(error ?? `Failed to delete ${label.toLowerCase()}`);
+        }
       }
     } catch (err) {
       toast.error("An error occurred during deletion");

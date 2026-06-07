@@ -14,6 +14,8 @@ import { useAdmin } from "@/features/admin/context/admin-context";
 import { artistPath } from "@/paths";
 import { useIsDesktop } from "@/lib/hooks/use-is-desktop";
 import { cn } from "@/lib/utils";
+import { updateAlbumAction } from "@/features/album/actions/update-album";
+import { deleteAlbumAction } from "@/features/album/actions/delete-album";
 
 interface DraggableAlbumGridProps {
   albums: Album[];
@@ -53,18 +55,13 @@ export function DraggableAlbumGrid({ albums, allArtists, currentArtistId }: Drag
     dragRef.current = null;
 
     const target = allArtists.find((a) => a.id === targetArtistId);
-    const res = await fetch(`/api/albums/${album.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ artist_id: targetArtistId }),
-    });
+    const res = await updateAlbumAction(album.id, { artist_id: targetArtistId });
 
-    if (res.ok) {
+    if (res.success) {
       toast.success(`"${album.title}" moved to ${target?.name ?? "artist"}`);
       router.push(artistPath(targetArtistId));
     } else {
-      const { error } = await res.json().catch(() => ({}));
-      toast.error(error ?? "Failed to move album");
+      toast.error(res.error ?? "Failed to move album");
     }
   };
 
@@ -91,12 +88,12 @@ export function DraggableAlbumGrid({ albums, allArtists, currentArtistId }: Drag
                 <RenameDialog
                   label="Album"
                   currentName={album.title}
-                  apiPath={`/api/albums/${album.id}`}
+                  action={async (newName) => updateAlbumAction(album.id, { title: newName })}
                 />
                 <DeleteDialog
                   label="Album"
                   itemName={album.title}
-                  apiPath={`/api/albums/${album.id}`}
+                  action={deleteAlbumAction.bind(null, album.id)}
                 />
               </div>
             )}

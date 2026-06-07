@@ -22,7 +22,8 @@ echo "Server PID: $!"
 sleep 3
 
 # Start tunnel
-/home/tushita/.local/bin/cloudflared tunnel --url http://localhost:3000 > cf.log 2>&1 &
+CLOUDFLARED_BIN="${CLOUDFLARED_PATH:-cloudflared}"
+$CLOUDFLARED_BIN tunnel --url http://localhost:3000 > cf.log 2>&1 &
 echo "Cloudflared PID: $!"
 sleep 8
 

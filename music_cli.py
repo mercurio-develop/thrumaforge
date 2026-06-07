@@ -398,7 +398,7 @@ def _should_skip(conn: sqlite3.Connection, files: list) -> bool:
 
 @app.command()
 def scan(
-    root: Path = typer.Argument(..., help="Root music directory"),
+    root: Optional[Path] = typer.Argument(None, help="Root music directory (defaults to MUSIC_PATH env var)"),
     library_name: Optional[str] = typer.Option(None, help="Override library name"),
     new_only: bool = typer.Option(False, "--new-only", help="Skip albums already in DB"),
     verbose: bool = typer.Option(False, "--verbose", help="Show skip reasons (DEBUG)"),
@@ -406,6 +406,15 @@ def scan(
     """Scan a directory tree and import tracks into the DB."""
     if verbose:
         logging.getLogger().setLevel(logging.DEBUG)
+
+    if root is None:
+        env_val = os.getenv("MUSIC_PATH")
+        if env_val:
+            root = Path(env_val)
+        else:
+            logging.error("Error: Please provide root path or set MUSIC_PATH env variable.")
+            raise typer.Exit(1)
+
     if not root.exists():
         logging.error(f"Path not found: {root}")
         raise typer.Exit(1)
@@ -521,11 +530,19 @@ def scan(
 
 @app.command()
 def refresh(
-    root: Path = typer.Argument(..., help="Root music directory"),
+    root: Optional[Path] = typer.Argument(None, help="Root music directory (defaults to MUSIC_PATH env var)"),
     execute: bool = typer.Option(False, "--execute", help="Apply changes (default: dry run)"),
     cover_limit: int = typer.Option(50, "--covers", help="Number of covers to download"),
 ) -> None:
     """Full library update: scan new files, clean names, sync folders, and fetch covers."""
+    if root is None:
+        env_val = os.getenv("MUSIC_PATH")
+        if env_val:
+            root = Path(env_val)
+        else:
+            logging.error("Error: Please provide root path or set MUSIC_PATH env variable.")
+            raise typer.Exit(1)
+
     logging.info(f"🚀 Starting library refresh for: {root}")
     
     # 1. Ingest (Scan for new tracks)

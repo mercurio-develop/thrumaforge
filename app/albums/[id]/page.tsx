@@ -8,6 +8,7 @@ import { FormatBadge } from "@/features/album/components/format-badge";
 import { VlcAlbumButton } from "@/features/album/components/vlc-album-button";
 import { MoveAlbumDialog } from "@/features/album/components/move-album-dialog";
 import { DeleteDialog } from "@/components/delete-dialog";
+import { deleteAlbumAction } from "@/features/album/actions/delete-album";
 import { getPlaylists } from "@/features/playlist/queries/get-playlists";
 import { getArtists } from "@/features/artist/queries/get-artists";
 import { AlbumCover } from "@/features/album/components/album-cover";
@@ -132,7 +133,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
               <DeleteDialog
                 label="Album"
                 itemName={album.title}
-                apiPath={`/api/albums/${album.id}`}
+                action={deleteAlbumAction.bind(null, album.id)}
                 redirectPath={artistPath(album.artist_id)}
               />
             </div>

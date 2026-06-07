@@ -1,17 +1,17 @@
-import { getDb } from "@/lib/db";
-import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+"use server";
 
-export async function DELETE(
-  _req: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  const playlistId = parseInt(id, 10);
-  if (isNaN(playlistId)) return NextResponse.json({ error: "invalid id" }, { status: 400 });
+import { getDb } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import { requireGate } from "@/lib/server/auth";
+
+export async function deletePlaylistAction(playlistId: number) {
+  try {
+    await requireGate();
+  } catch (err) {
+    return { error: "Unauthorized" };
+  }
 
   const db = getDb();
-  
   try {
     const performDelete = db.transaction(() => {
       // 1. Delete associations
@@ -25,9 +25,9 @@ export async function DELETE(
     revalidatePath("/playlists");
     revalidatePath(`/playlists/${playlistId}`);
 
-    return NextResponse.json({ ok: true });
+    return { success: true };
   } catch (e: any) {
-    console.error(e);
-    return NextResponse.json({ error: "DB error" }, { status: 500 });
+    console.error("Failed to delete playlist:", e);
+    return { error: e.message ?? "Database error occurred" };
   }
 }

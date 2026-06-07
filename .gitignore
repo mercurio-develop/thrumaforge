@@ -52,3 +52,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# IDEs
+.idea/
+.vscode/
+
+# backups
+/backups/
+*.log
+cf.log
+next.log

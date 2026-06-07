@@ -14,6 +14,7 @@ import {
 import { useAdmin } from "@/features/admin/context/admin-context";
 import { cn } from "@/lib/utils";
 import type { Album } from "@/lib/types";
+import { updateAlbumAction } from "@/features/album/actions/update-album";
 
 interface AddAlbumDialogProps {
   artistId: number;
@@ -36,6 +37,8 @@ export function AddAlbumDialog({ artistId }: AddAlbumDialogProps) {
   useEffect(() => {
     if (!open || mode !== "search") return;
 
+    let active = true;
+
     const handler = setTimeout(async () => {
       if (!search.trim()) {
         setResults([]);
@@ -44,18 +47,21 @@ export function AddAlbumDialog({ artistId }: AddAlbumDialogProps) {
       setSearching(true);
       try {
         const res = await fetch(`/api/albums?q=${encodeURIComponent(search)}&limit=50`);
-        if (res.ok) {
+        if (res.ok && active) {
           const data = await res.json();
           setResults(data.albums.filter((a: Album) => a.artist_id !== artistId));
         }
       } catch (e) {
-        console.error(e);
+        if (active) console.error(e);
       } finally {
-        setSearching(false);
+        if (active) setSearching(false);
       }
     }, 300);
 
-    return () => clearTimeout(handler);
+    return () => {
+      active = false;
+      clearTimeout(handler);
+    };
   }, [search, open, mode, artistId]);
 
   if (!isAdmin) return null;
@@ -63,18 +69,13 @@ export function AddAlbumDialog({ artistId }: AddAlbumDialogProps) {
   const handleAssign = async (albumId: number, albumTitle: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/albums/${albumId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artist_id: artistId }),
-      });
-      if (res.ok) {
+      const res = await updateAlbumAction(albumId, { artist_id: artistId });
+      if (res.success) {
         toast.success(`"${albumTitle}" added to artist`);
         setOpen(false);
         router.refresh();
       } else {
-        const { error } = await res.json();
-        toast.error(error ?? "Failed to add album");
+        toast.error(res.error ?? "Failed to add album");
       }
     } finally {
       setLoading(false);
