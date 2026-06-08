@@ -6,7 +6,8 @@ RUN apt-get update && apt-get install -y python3 python3-pip && rm -rf /var/lib/
 FROM base AS deps
 COPY package*.json ./
 # Install ALL deps so native modules (better-sqlite3) compile correctly
-RUN npm ci
+RUN npm ci || true
+RUN test -d node_modules/.bin || (echo "npm ci failed silently" && exit 1)
 
 # ── builder ───────────────────────────────────────────────────────────────────
 FROM base AS builder

@@ -1,6 +1,8 @@
 services:
   thrumaforge:
-    build: .
+    build:
+      context: .
+      network: host
     container_name: thrumaforge
     ports:
       - "6666:3000"
