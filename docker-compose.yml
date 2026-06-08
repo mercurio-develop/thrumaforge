@@ -4,6 +4,10 @@ services:
       context: .
       network: host
     container_name: thrumaforge
+    dns:
+      - 192.168.0.1
+      - 1.1.1.1
+      - 8.8.8.8
     ports:
       - "6666:3000"
     volumes:
@@ -29,6 +33,10 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: cloudflared
+    dns:
+      - 192.168.0.1
+      - 1.1.1.1
+      - 8.8.8.8
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
