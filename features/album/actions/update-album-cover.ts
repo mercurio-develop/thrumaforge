@@ -7,8 +7,6 @@ import path from "path";
 import { getSessionUser } from "@/lib/server/auth";
 
 export async function updateAlbumCover(albumId: number, formData: FormData) {
-  if (process.env.NODE_ENV === "production") return { error: "Cover updates are disabled in production." };
-  
   const user = await getSessionUser();
   if (!user?.isAdmin) return { error: "Unauthorized" };
 

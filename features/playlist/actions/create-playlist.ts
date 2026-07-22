@@ -2,10 +2,16 @@
 
 import { getDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
-
+import { requireGate } from "@/lib/server/auth";
 import { Playlist } from "@/lib/types";
 
 export async function createPlaylist(name: string, coverPath?: string) {
+  try {
+    await requireGate();
+  } catch (err) {
+    return { error: "Unauthorized" };
+  }
+
   if (!name.trim()) return { error: "Name required" };
 
   const db = getDb();

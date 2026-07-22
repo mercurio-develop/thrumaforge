@@ -29,6 +29,15 @@ AUDIO_EXTENSIONS = {".flac", ".mp3", ".aac", ".m4a", ".ogg", ".opus", ".wav", ".
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
 DB_PATH = Path(__file__).parent / "music.db"
 PUBLIC_COVERS = Path(__file__).parent / "public" / "covers"
+DEFAULT_MUSIC_PATH = Path("/media/tushita/TUSHITA_W11_DATA/music")
+
+
+def _music_root(root: Optional[Path] = None) -> Path:
+    if root is not None:
+        return root
+    env_val = os.getenv("MUSIC_PATH")
+    return Path(env_val) if env_val else DEFAULT_MUSIC_PATH
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -127,13 +136,47 @@ def clean_name(name: str, artist_name: Optional[str] = None) -> str:
     # Normalise whitespace and trailing punctuation
     name = name.replace("_", " ")
     name = re.sub(r"\s+", " ", name)
-    name = re.sub(r"\s*[-–.]\s*$", "", name)
-    result = name.strip().strip('-').strip()
+    name = re.sub(r"[\s\-–.]+$", "", name)
+    result = name.strip().strip('-').strip().rstrip('. ')
     return result if result else orig
 
 
 def safe_disk_name(name: str) -> str:
-    return "".join(c for c in name if c not in r'<>:"/\|?*').strip()
+    """Filesystem-safe name; strips chars invalid on Windows/NTFS including trailing dots."""
+    name = "".join(c for c in name if c not in r'<>:"/\|?*')
+    return name.strip().rstrip('. ')
+
+
+def _album_folder(lib_root: Path, artist_name: str, album_title: str, current_dir: Path) -> Path:
+    """Target album directory: Artist/Album/, or sibling rename when already nested."""
+    album = safe_disk_name(album_title)
+    try:
+        at_root = current_dir.parent.resolve() == lib_root.resolve()
+    except OSError:
+        at_root = current_dir.parent == lib_root
+
+    if at_root:
+        art, alb, _ = parse_flat_folder(current_dir.name)
+        if alb and safe_disk_name(alb) == album and art and safe_disk_name(art) != album:
+            return lib_root / safe_disk_name(art) / album
+        artist = safe_disk_name(artist_name)
+        if artist == album:
+            return current_dir
+        return lib_root / artist / album
+
+    return current_dir.parent / album
+
+
+def _safe_rename(src: Path, dst: Path) -> bool:
+    try:
+        if src.resolve() == dst.resolve():
+            return True
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        src.rename(dst)
+        return True
+    except OSError as e:
+        logging.warning(f"Rename failed: '{src}' -> '{dst}': {e}")
+        return False
 
 
 def parse_flat_folder(folder_name: str) -> tuple:
@@ -227,7 +270,8 @@ def _clean_artists(conn: sqlite3.Connection, execute: bool, lib_root: Path) -> N
             
             if old_f.exists():
                 if not new_f.exists():
-                    old_f.rename(new_f)
+                    if not _safe_rename(old_f, new_f):
+                        continue
                 else:
                     # Both dirs exist — move album subdirs from old into new
                     for alb_sub in sorted(old_f.iterdir()):
@@ -248,13 +292,28 @@ def _clean_artists(conn: sqlite3.Connection, execute: bool, lib_root: Path) -> N
                     try: old_f.rmdir()
                     except: pass
                 
-                # Update DB paths for ALL tracks of this artist
+                # Update DB paths for ALL tracks of this artist safely to avoid UNIQUE constraint violations
                 old_p = str(old_f) + os.sep
                 new_p = str(new_f) + os.sep
+                tracks_to_update = conn.execute(
+                    "SELECT t.id, t.file_path FROM tracks t JOIN albums a ON t.album_id = a.id "
+                    "WHERE a.artist_id = ? AND t.file_path LIKE ? || '%'",
+                    (ar["id"], old_p),
+                ).fetchall()
+                for t in tracks_to_update:
+                    new_fp = new_p + t["file_path"][len(old_p):]
+                    dup = conn.execute("SELECT id FROM tracks WHERE file_path = ?", (new_fp,)).fetchone()
+                    if dup:
+                        conn.execute("DELETE FROM tracks WHERE id = ?", (dup["id"],))
+                    conn.execute("UPDATE tracks SET file_path = ? WHERE id = ?", (new_fp, t["id"]))
                 conn.execute(
-                    "UPDATE tracks SET file_path = ? || SUBSTR(file_path, ?) "
-                    "WHERE id IN (SELECT t.id FROM tracks t JOIN albums a ON t.album_id = a.id WHERE a.artist_id = ?) "
-                    "AND file_path LIKE ? || '%'",
+                    "UPDATE artists SET thumbnail_path = ? || SUBSTR(thumbnail_path, ?) "
+                    "WHERE id = ? AND thumbnail_path LIKE ? || '%'",
+                    (new_p, len(old_p) + 1, ar["id"], old_p),
+                )
+                conn.execute(
+                    "UPDATE albums SET cover_path = ? || SUBSTR(cover_path, ?) "
+                    "WHERE artist_id = ? AND cover_path LIKE ? || '%'",
                     (new_p, len(old_p) + 1, ar["id"], old_p),
                 )
 
@@ -262,10 +321,61 @@ def _clean_artists(conn: sqlite3.Connection, execute: bool, lib_root: Path) -> N
             target = conn.execute("SELECT id FROM artists WHERE name = ?", (new,)).fetchone()
             if target:
                 logging.info(f"  Merging '{ar['name']}' albums into existing '{new}'")
+                # Merge duplicate albums first to avoid unique constraint violations
+                albums_to_merge = conn.execute("SELECT id, title FROM albums WHERE artist_id = ?", (ar["id"],)).fetchall()
+                for alb in albums_to_merge:
+                    dup_alb = conn.execute(
+                        "SELECT id FROM albums WHERE artist_id = ? AND title = ?",
+                        (target["id"], alb["title"])
+                    ).fetchone()
+                    if dup_alb:
+                        # Move tracks to the target's duplicate album
+                        conn.execute("UPDATE tracks SET album_id = ? WHERE album_id = ?", (dup_alb["id"], alb["id"]))
+                        # Merge cover path
+                        conn.execute(
+                            "UPDATE albums SET cover_path = COALESCE(cover_path, (SELECT cover_path FROM albums WHERE id = ?)) WHERE id = ?",
+                            (alb["id"], dup_alb["id"])
+                        )
+                        # Delete the duplicate album under ar
+                        conn.execute("DELETE FROM albums WHERE id = ?", (alb["id"],))
+                # Update any remaining albums of ar to target
                 conn.execute("UPDATE albums SET artist_id = ? WHERE artist_id = ?", (target["id"], ar["id"]))
+                conn.execute(
+                    "UPDATE artists SET thumbnail_path = COALESCE(thumbnail_path, (SELECT thumbnail_path FROM artists WHERE id = ?)) WHERE id = ?",
+                    (ar["id"], target["id"])
+                )
                 conn.execute("DELETE FROM artists WHERE id = ?", (ar["id"],))
             else:
                 conn.execute("UPDATE artists SET name = ? WHERE id = ?", (new, ar["id"]))
+
+
+def _fix_misassigned_album_artists(conn: sqlite3.Connection, execute: bool) -> None:
+    """Reassign albums wrongly linked to a self-titled artist (flat-folder rename artifact)."""
+    rows = conn.execute(
+        "SELECT a.id, a.title, ar.id AS artist_id, ar.name AS artist_name "
+        "FROM albums a JOIN artists ar ON a.artist_id = ar.id "
+        "WHERE ar.name = a.title"
+    ).fetchall()
+    for al in rows:
+        track = conn.execute(
+            "SELECT file_path FROM tracks WHERE album_id = ? AND file_path IS NOT NULL LIMIT 1",
+            (al["id"],),
+        ).fetchone()
+        if not track:
+            continue
+        fname = Path(track["file_path"]).name
+        m = re.match(r"^\d+\.(.+?)\s+[-–]\s+", fname) or re.match(r"^(.+?)\s+[-–]\s+", fname)
+        if not m:
+            continue
+        inferred = clean_name(m.group(1))
+        if not inferred or inferred == al["artist_name"]:
+            continue
+        target = conn.execute("SELECT id FROM artists WHERE name = ?", (inferred,)).fetchone()
+        if not target or target["id"] == al["artist_id"]:
+            continue
+        logging.info(f"Artist fix: album '{al['title']}' reassigned to '{inferred}'")
+        if execute:
+            conn.execute("UPDATE albums SET artist_id = ? WHERE id = ?", (target["id"], al["id"]))
 
 
 def _clean_albums(conn: sqlite3.Connection, execute: bool, lib_root: Path) -> None:
@@ -310,6 +420,14 @@ def _clean_albums(conn: sqlite3.Connection, execute: bool, lib_root: Path) -> No
 
         # Step 2: Handle folder rename/merge on disk
         if lib_root:
+            artist_row = conn.execute(
+                "SELECT ar.name FROM albums a JOIN artists ar ON a.artist_id = ar.id WHERE a.id = ?",
+                (al_id,),
+            ).fetchone()
+            if not artist_row:
+                continue
+            artist_name = artist_row["name"]
+
             track = conn.execute(
                 "SELECT file_path FROM tracks WHERE album_id = ? AND file_path IS NOT NULL LIMIT 1", (al_id,)
             ).fetchone()
@@ -317,32 +435,56 @@ def _clean_albums(conn: sqlite3.Connection, execute: bool, lib_root: Path) -> No
                 p = Path(track["file_path"])
                 if p.exists():
                     old_f = p.parent
-                    new_f = old_f.parent / safe_disk_name(current_title)
-                    
+                    new_f = _album_folder(lib_root, artist_name, current_title, old_f)
+
                     if old_f != new_f:
-                        logging.info(f"Album folder: '{old_f.name}' -> '{new_f.name}'")
+                        try:
+                            rel_old = old_f.relative_to(lib_root)
+                            rel_new = new_f.relative_to(lib_root)
+                        except ValueError:
+                            rel_old, rel_new = old_f.name, new_f
+                        logging.info(f"Album folder: '{rel_old}' -> '{rel_new}'")
                         if execute:
+                            moved = False
                             if not new_f.exists():
-                                old_f.rename(new_f)
+                                moved = _safe_rename(old_f, new_f)
                             else:
                                 # Merge tracks
                                 for tf in old_f.iterdir():
                                     if tf.is_file() and tf.suffix.lower() in AUDIO_EXTENSIONS | IMAGE_EXTENSIONS:
                                         dest = new_f / tf.name
                                         if not dest.exists():
-                                            tf.rename(dest)
+                                            try:
+                                                tf.rename(dest)
+                                            except OSError as e:
+                                                logging.warning(f"Merge failed: {tf.name}: {e}")
                                         else:
                                             tf.unlink()
-                                try: old_f.rmdir()
-                                except: pass
-                            
-                            # Update DB paths
+                                try:
+                                    old_f.rmdir()
+                                    moved = True
+                                except OSError:
+                                    pass
+
+                            if not moved:
+                                continue
+
+                            # Update DB paths safely to avoid UNIQUE constraint violations
                             old_p = str(old_f) + os.sep
                             new_p = str(new_f) + os.sep
-                            # Use a temporary replacement to avoid dups if some tracks were already at new path
+                            tracks_to_update = conn.execute(
+                                "SELECT id, file_path FROM tracks WHERE album_id = ? AND file_path LIKE ? || '%'",
+                                (al_id, old_p)
+                            ).fetchall()
+                            for t in tracks_to_update:
+                                new_fp = new_p + t["file_path"][len(old_p):]
+                                dup = conn.execute("SELECT id FROM tracks WHERE file_path = ?", (new_fp,)).fetchone()
+                                if dup:
+                                    conn.execute("DELETE FROM tracks WHERE id = ?", (dup["id"],))
+                                conn.execute("UPDATE tracks SET file_path = ? WHERE id = ?", (new_fp, t["id"]))
                             conn.execute(
-                                "UPDATE tracks SET file_path = ? || SUBSTR(file_path, ?) "
-                                "WHERE album_id = ? AND file_path LIKE ? || '%'",
+                                "UPDATE albums SET cover_path = ? || SUBSTR(cover_path, ?) "
+                                "WHERE id = ? AND cover_path LIKE ? || '%'",
                                 (new_p, len(old_p) + 1, al_id, old_p),
                             )
 
@@ -361,7 +503,7 @@ def _fix_paths(conn: sqlite3.Connection, execute: bool) -> None:
 
 
 def _prune_missing_tracks(conn: sqlite3.Connection, execute: bool) -> None:
-    """Remove tracks from DB if the file no longer exists on disk."""
+    """Remove tracks from DB if the file no longer exists on disk. Also clears broken cover/thumbnail paths."""
     to_delete = []
     for t in conn.execute("SELECT id, file_path FROM tracks").fetchall():
         if not t["file_path"] or not Path(t["file_path"]).exists():
@@ -375,6 +517,28 @@ def _prune_missing_tracks(conn: sqlite3.Connection, execute: bool) -> None:
             # Cleanup empty albums/artists
             conn.execute("DELETE FROM albums WHERE id NOT IN (SELECT DISTINCT album_id FROM tracks)")
             conn.execute("DELETE FROM artists WHERE id NOT IN (SELECT DISTINCT artist_id FROM albums)")
+
+    # Check for broken cover paths
+    broken_covers = []
+    for alb in conn.execute("SELECT id, cover_path FROM albums WHERE cover_path IS NOT NULL AND cover_path != ''").fetchall():
+        if not Path(alb["cover_path"]).exists():
+            broken_covers.append(alb["id"])
+    if broken_covers:
+        logging.info(f"Clearing {len(broken_covers)} broken cover paths from DB...")
+        if execute:
+            ph = ",".join("?" * len(broken_covers))
+            conn.execute(f"UPDATE albums SET cover_path = NULL WHERE id IN ({ph})", broken_covers)
+
+    # Check for broken artist thumbnail paths
+    broken_thumbnails = []
+    for art in conn.execute("SELECT id, thumbnail_path FROM artists WHERE thumbnail_path IS NOT NULL AND thumbnail_path != ''").fetchall():
+        if not Path(art["thumbnail_path"]).exists():
+            broken_thumbnails.append(art["id"])
+    if broken_thumbnails:
+        logging.info(f"Clearing {len(broken_thumbnails)} broken thumbnail paths from DB...")
+        if execute:
+            ph = ",".join("?" * len(broken_thumbnails))
+            conn.execute(f"UPDATE artists SET thumbnail_path = NULL WHERE id IN ({ph})", broken_thumbnails)
 
 
 # ---------------------------------------------------------------------------
@@ -398,7 +562,10 @@ def _should_skip(conn: sqlite3.Connection, files: list) -> bool:
 
 @app.command()
 def scan(
-    root: Optional[Path] = typer.Argument(None, help="Root music directory (defaults to MUSIC_PATH env var)"),
+    root: Optional[Path] = typer.Argument(
+        None,
+        help=f"Root music directory (defaults to MUSIC_PATH env var, else {DEFAULT_MUSIC_PATH})",
+    ),
     library_name: Optional[str] = typer.Option(None, help="Override library name"),
     new_only: bool = typer.Option(False, "--new-only", help="Skip albums already in DB"),
     verbose: bool = typer.Option(False, "--verbose", help="Show skip reasons (DEBUG)"),
@@ -407,13 +574,7 @@ def scan(
     if verbose:
         logging.getLogger().setLevel(logging.DEBUG)
 
-    if root is None:
-        env_val = os.getenv("MUSIC_PATH")
-        if env_val:
-            root = Path(env_val)
-        else:
-            logging.error("Error: Please provide root path or set MUSIC_PATH env variable.")
-            raise typer.Exit(1)
+    root = _music_root(root)
 
     if not root.exists():
         logging.error(f"Path not found: {root}")
@@ -468,31 +629,49 @@ def scan(
                 )
         
         # Check for local cover after tracks inserted
-        local_cover = None
-        for name in ["album", "cover", "folder"]:
-            for ext in [".jpg", ".jpeg", ".png", ".webp"]:
-                p = alb_d / f"{name}{ext}"
-                if p.exists():
-                    local_cover = str(p.absolute())
-                    break
-            if local_cover: break
-        
-        if local_cover:
-            conn.execute("UPDATE albums SET cover_path = ? WHERE id = ?", (local_cover, alb_id))
+        existing_cover = conn.execute("SELECT cover_path FROM albums WHERE id = ?", (alb_id,)).fetchone()
+        has_valid_cover = False
+        if existing_cover and existing_cover["cover_path"]:
+            if Path(existing_cover["cover_path"]).exists():
+                has_valid_cover = True
+            else:
+                conn.execute("UPDATE albums SET cover_path = NULL WHERE id = ?", (alb_id,))
+
+        if not has_valid_cover:
+            local_cover = None
+            for name in ["album", "cover", "folder"]:
+                for ext in [".jpg", ".jpeg", ".png", ".webp"]:
+                    p = alb_d / f"{name}{ext}"
+                    if p.exists():
+                        local_cover = str(p.absolute())
+                        break
+                if local_cover: break
+            
+            if local_cover:
+                conn.execute("UPDATE albums SET cover_path = ? WHERE id = ?", (local_cover, alb_id))
 
         # Check for local artist image (one level up from album dir)
-        artist_dir = alb_d.parent
-        local_artist = None
-        for name in ["artists", "artist", "avatar"]:
-            for ext in [".jpeg", ".jpg", ".png", ".webp"]:
-                p = artist_dir / f"{name}{ext}"
-                if p.exists():
-                    local_artist = str(p.absolute())
-                    break
-            if local_artist: break
-        
-        if local_artist:
-            conn.execute("UPDATE artists SET thumbnail_path = ? WHERE id = ?", (local_artist, art_id))
+        existing_artist_thumb = conn.execute("SELECT thumbnail_path FROM artists WHERE id = ?", (art_id,)).fetchone()
+        has_valid_artist_thumb = False
+        if existing_artist_thumb and existing_artist_thumb["thumbnail_path"]:
+            if Path(existing_artist_thumb["thumbnail_path"]).exists():
+                has_valid_artist_thumb = True
+            else:
+                conn.execute("UPDATE artists SET thumbnail_path = NULL WHERE id = ?", (art_id,))
+
+        if not has_valid_artist_thumb:
+            artist_dir = alb_d.parent
+            local_artist = None
+            for name in ["artists", "artist", "avatar"]:
+                for ext in [".jpeg", ".jpg", ".png", ".webp"]:
+                    p = artist_dir / f"{name}{ext}"
+                    if p.exists():
+                        local_artist = str(p.absolute())
+                        break
+                if local_artist: break
+            
+            if local_artist:
+                conn.execute("UPDATE artists SET thumbnail_path = ? WHERE id = ?", (local_artist, art_id))
 
     # Recursive scan
     for dirpath, dirnames, filenames in os.walk(root):
@@ -530,18 +709,15 @@ def scan(
 
 @app.command()
 def refresh(
-    root: Optional[Path] = typer.Argument(None, help="Root music directory (defaults to MUSIC_PATH env var)"),
+    root: Optional[Path] = typer.Argument(
+        None,
+        help=f"Root music directory (defaults to MUSIC_PATH env var, else {DEFAULT_MUSIC_PATH})",
+    ),
     execute: bool = typer.Option(False, "--execute", help="Apply changes (default: dry run)"),
     cover_limit: int = typer.Option(50, "--covers", help="Number of covers to download"),
 ) -> None:
     """Full library update: scan new files, clean names, sync folders, and fetch covers."""
-    if root is None:
-        env_val = os.getenv("MUSIC_PATH")
-        if env_val:
-            root = Path(env_val)
-        else:
-            logging.error("Error: Please provide root path or set MUSIC_PATH env variable.")
-            raise typer.Exit(1)
+    root = _music_root(root)
 
     logging.info(f"🚀 Starting library refresh for: {root}")
     
@@ -553,27 +729,34 @@ def refresh(
     logging.info("--- Step 2: Cleaning names and synchronizing folder structure ---")
     sync(execute=execute, dest=None)
     
-    # 3. Fetch Covers
+    # 3. Fetch Covers & Artist Images
     if execute:
-        logging.info("--- Step 3: Fetching missing covers ---")
+        logging.info("--- Step 3: Fetching missing covers and artist images ---")
         try:
             download_covers(limit=cover_limit)
         except Exception as e:
             logging.error(f"Error downloading covers: {e}")
+        try:
+            download_artist_images(limit=cover_limit)
+        except Exception as e:
+            logging.error(f"Error downloading artist images: {e}")
     
     logging.info("✅ Refresh complete!")
 
 
 @app.command()
 def ingest(
-    root: Path = typer.Argument(..., help="Root music directory"),
+    root: Optional[Path] = typer.Argument(
+        None,
+        help=f"Root music directory (defaults to MUSIC_PATH env var, else {DEFAULT_MUSIC_PATH})",
+    ),
     library_name: Optional[str] = typer.Option(None),
     execute: bool = typer.Option(False, "--execute", help="Apply changes (default: dry run)"),
     verbose: bool = typer.Option(False, "--verbose"),
 ) -> None:
     """Scan for new albums then clean names and prune empty dirs."""
     backup_db()
-    scan(root=root, library_name=library_name, new_only=True, verbose=verbose)
+    scan(root=_music_root(root), library_name=library_name, new_only=True, verbose=verbose)
     clean_all(execute=execute)
 
 
@@ -592,6 +775,7 @@ def clean_all(
         conn.close()
         raise typer.Exit(1)
     _clean_artists(conn, execute, lib_r)
+    _fix_misassigned_album_artists(conn, execute)
     _clean_albums(conn, execute, lib_r)
     _fix_paths(conn, execute)
     _prune_missing_tracks(conn, execute)
@@ -623,6 +807,7 @@ def sync(
     if not execute:
         logging.info("=== DRY RUN ===")
     _clean_artists(conn, execute, lib_r)
+    _fix_misassigned_album_artists(conn, execute)
     _clean_albums(conn, execute, lib_r)
     _fix_paths(conn, execute)
     _prune_missing_tracks(conn, execute)
@@ -680,6 +865,14 @@ def sync(
                     if not dest_img.exists():
                         shutil.move(str(img), str(dest_img))
                         logging.info(f"  Image: {img.name}")
+                        conn.execute(
+                            "UPDATE albums SET cover_path = ? WHERE cover_path = ? OR cover_path = ?",
+                            (str(dest_img.absolute()), str(img.absolute()), str(img))
+                        )
+                        conn.execute(
+                            "UPDATE artists SET thumbnail_path = ? WHERE thumbnail_path = ? OR thumbnail_path = ?",
+                            (str(dest_img.absolute()), str(img.absolute()), str(img))
+                        )
             # Remove source dir if now empty
             try:
                 src_dir.rmdir()
@@ -845,7 +1038,7 @@ def _clean(s: str) -> str:
 
 @app.command()
 def download_covers(limit: int = typer.Option(50, "--limit", help="Number of covers to download")):
-    """Attempt to download missing album covers from iTunes/Bandcamp/MusicBrainz."""
+    """Attempt to download missing album covers from iTunes/Deezer/Bandcamp/MusicBrainz."""
     import requests
     
     HEADERS = {"User-Agent": "Thrumaforge/1.0 ( music@thrumaforge.local )"}
@@ -885,6 +1078,23 @@ def download_covers(limit: int = typer.Option(50, "--limit", help="Number of cov
             return None
         except Exception as e:
             logging.debug(f"iTunes error: {e}")
+            return None
+
+    def _get_deezer_cover(art: str, alb: str) -> Optional[str]:
+        try:
+            q = f'artist:"{art}" album:"{alb}"'
+            r = requests.get(
+                "https://api.deezer.com/search/album",
+                params={"q": q, "limit": 1},
+                headers=HEADERS,
+                timeout=10,
+            )
+            data = r.json().get("data", [])
+            if data:
+                return data[0].get("cover_xl") or data[0].get("cover_big")
+            return None
+        except Exception as e:
+            logging.debug(f"Deezer album error: {e}")
             return None
 
     def _get_bandcamp_cover(art: str, alb: str) -> Optional[str]:
@@ -996,7 +1206,21 @@ def download_covers(limit: int = typer.Option(50, "--limit", help="Number of cov
         else:
             logging.debug("  iTunes: no match")
 
-        # 2. Try Bandcamp (Great for indie/metal)
+        # 2. Try Deezer (Extremely fast, free, cover_xl/cover_big)
+        img_url = _get_deezer_cover(c_art, c_title)
+        if img_url:
+            logging.debug(f"  Deezer match: {img_url}")
+            fn = _download_from_url(img_url, album_dir)
+            if fn:
+                conn.execute("UPDATE albums SET cover_path = ? WHERE id = ?", (fn, alb_id))
+                conn.commit()
+                count += 1
+                logging.info(f"  -> {fn} (Deezer)")
+                continue
+        else:
+            logging.debug("  Deezer: no match")
+
+        # 3. Try Bandcamp (Great for indie/metal)
         img_url = _get_bandcamp_cover(c_art, c_title)
         if img_url:
             logging.debug(f"  Bandcamp match: {img_url}")
@@ -1010,7 +1234,7 @@ def download_covers(limit: int = typer.Option(50, "--limit", help="Number of cov
         else:
             logging.debug("  Bandcamp: no match")
 
-        # 3. Fallback to MusicBrainz
+        # 4. Fallback to MusicBrainz
         mbid = _get_mbid(c_art, c_title)
         if mbid:
             logging.debug(f"  MusicBrainz ID: {mbid}")
@@ -1024,6 +1248,102 @@ def download_covers(limit: int = typer.Option(50, "--limit", help="Number of cov
             logging.debug("  MusicBrainz: no match")
         
         time.sleep(MB_DELAY)
+    conn.close()
+
+
+def _artist_dir(conn: sqlite3.Connection, artist_id: int) -> Optional[Path]:
+    track = conn.execute(
+        "SELECT t.file_path FROM tracks t JOIN albums a ON t.album_id = a.id "
+        "WHERE a.artist_id = ? AND t.file_path IS NOT NULL LIMIT 1", (artist_id,)
+    ).fetchone()
+    if track and track["file_path"]:
+        album_dir = Path(track["file_path"]).parent
+        lib_r = _lib_root(conn)
+        if lib_r and album_dir.parent.resolve() == lib_r.resolve():
+            return lib_r
+        return album_dir.parent
+    return None
+
+
+@app.command()
+def download_artist_images(limit: int = typer.Option(50, "--limit", help="Number of artist images to download")):
+    """Attempt to download missing artist thumbnail images from Deezer."""
+    import requests
+    HEADERS = {"User-Agent": "Thrumaforge/1.0 ( music@thrumaforge.local )"}
+
+    def _get_deezer_artist_image(art: str) -> Optional[str]:
+        try:
+            r = requests.get(
+                "https://api.deezer.com/search/artist",
+                params={"q": art, "limit": 1},
+                headers=HEADERS,
+                timeout=10,
+            )
+            data = r.json().get("data", [])
+            if data:
+                return data[0].get("picture_xl") or data[0].get("picture_big")
+            return None
+        except Exception as e:
+            logging.debug(f"Deezer artist error: {e}")
+            return None
+
+    conn = get_db()
+    artists = conn.execute(
+        "SELECT id, name FROM artists WHERE thumbnail_path IS NULL OR thumbnail_path = ''"
+    ).fetchall()
+    logging.info(f"{len(artists)} artists missing thumbnails")
+    count = 0
+    for row in artists:
+        if count >= limit:
+            break
+        art_id, name = row["id"], row["name"]
+        
+        artist_dir = _artist_dir(conn, art_id)
+        if not artist_dir or not artist_dir.exists():
+            continue
+
+        # Check for local image first
+        local_artist = None
+        for img_name in ["artist", "avatar", "folder"]:
+            for ext in [".jpeg", ".jpg", ".png", ".webp"]:
+                p = artist_dir / f"{img_name}{ext}"
+                if p.exists():
+                    local_artist = str(p.absolute())
+                    break
+            if local_artist: break
+
+        if local_artist:
+            logging.info(f"  Found local artist image for '{name}': {local_artist}")
+            conn.execute("UPDATE artists SET thumbnail_path = ? WHERE id = ?", (local_artist, art_id))
+            conn.commit()
+            count += 1
+            continue
+
+        c_art = _clean(name)
+        if not c_art:
+            continue
+
+        logging.info(f"[{count + 1}/{limit}] Fetching image for '{name}'")
+        img_url = _get_deezer_artist_image(c_art)
+        if img_url:
+            logging.debug(f"  Deezer match: {img_url}")
+            try:
+                ir = requests.get(img_url, stream=True, timeout=30)
+                ir.raise_for_status()
+                target = artist_dir / "artist.jpg"
+                with open(target, "wb") as fh:
+                    for chunk in ir.iter_content(8192):
+                        fh.write(chunk)
+                fn = str(target.absolute())
+                conn.execute("UPDATE artists SET thumbnail_path = ? WHERE id = ?", (fn, art_id))
+                conn.commit()
+                count += 1
+                logging.info(f"  -> {fn} (Deezer)")
+                time.sleep(0.5)
+            except Exception as e:
+                logging.debug(f"Download error: {e}")
+        else:
+            logging.debug("  Deezer: no match")
     conn.close()
 
 

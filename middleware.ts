@@ -19,7 +19,8 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith("/login") ||
     pathname.startsWith("/api/webhooks") ||
     pathname.startsWith("/api/stream") ||
-    pathname.startsWith("/api/cover")
+    pathname.startsWith("/api/cover") ||
+    (pathname.startsWith("/api/artists") && pathname.endsWith("/thumbnail"))
   ) {
     return NextResponse.next();
   }

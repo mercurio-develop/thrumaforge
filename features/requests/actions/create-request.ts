@@ -1,7 +1,7 @@
 "use server";
 
 import { getDb } from "@/lib/db";
-import { getSessionUser, requireGate } from "@/lib/server/auth";
+import { getSessionUser, requireGate, requireAdmin } from "@/lib/server/auth";
 import { revalidatePath } from "next/cache";
 
 import { logActivity } from "@/features/activity/actions/log-activity";
@@ -48,14 +48,14 @@ export async function toggleVote(requestId: number) {
 }
 
 export async function updateRequestStatus(requestId: number, status: "pending" | "manifested" | "rejected") {
-  await requireGate();
+  await requireAdmin();
   const db = getDb();
   db.prepare("UPDATE requests SET status = ? WHERE id = ?").run(status, requestId);
   revalidatePath("/requests");
 }
 
 export async function deleteRequest(requestId: number) {
-  await requireGate();
+  await requireAdmin();
   const db = getDb();
   db.prepare("DELETE FROM requests WHERE id = ?").run(requestId);
   revalidatePath("/requests");

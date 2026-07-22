@@ -10,7 +10,6 @@ export async function isGateCleared(): Promise<boolean> {
 }
 
 export async function isAdmin(): Promise<boolean> {
-  if (process.env.NODE_ENV === "production") return false;
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
   if (!token || !(await verifySession(token))) return false;
@@ -72,7 +71,7 @@ export async function getSessionUser(): Promise<User | null> {
     }
 
     if (user) {
-      user.isAdmin = process.env.NODE_ENV === "production" ? false : isActuallyAdmin;
+      user.isAdmin = isActuallyAdmin;
     }
     return user;
   } catch (err) {

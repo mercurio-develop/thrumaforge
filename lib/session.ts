@@ -123,9 +123,6 @@ export function verifyPassword(input: string): boolean {
 }
 
 export function verifyAdminPassword(input: string): boolean {
-  // Security lock: Admin mode is strictly disabled in production
-  if (process.env.NODE_ENV === "production") return false;
-  
   const password = process.env.ADMIN_PASSWORD;
   if (!password) return false;
   return input === password;

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { getRecentActivity } from "@/features/activity/queries/get-activity";
-import { isGateCleared } from "@/lib/server/auth";
+import { isGateCleared, isAdmin } from "@/lib/server/auth";
 
 import { logActivity } from "@/features/activity/actions/log-activity";
 
 export async function GET() {
-  if (!(await isGateCleared())) {
+  if (!(await isAdmin())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const items = getRecentActivity(20);
