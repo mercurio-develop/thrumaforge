@@ -7,8 +7,16 @@ import sqlite3
 import time
 import sys
 import shutil
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional, Set
+
+
+@dataclass
+class ScanResult:
+    tracks_found: int = 0
+    album_ids: Set[int] = field(default_factory=set)
+    artist_ids: Set[int] = field(default_factory=set)
 
 def backup_db():
     db_path = Path("music.db")
@@ -569,7 +577,7 @@ def scan(
     library_name: Optional[str] = typer.Option(None, help="Override library name"),
     new_only: bool = typer.Option(False, "--new-only", help="Skip albums already in DB"),
     verbose: bool = typer.Option(False, "--verbose", help="Show skip reasons (DEBUG)"),
-) -> None:
+) -> ScanResult:
     """Scan a directory tree and import tracks into the DB."""
     if verbose:
         logging.getLogger().setLevel(logging.DEBUG)
@@ -587,6 +595,8 @@ def scan(
     PUBLIC_COVERS.mkdir(parents=True, exist_ok=True)
     logging.info(f"Scanning {root}...")
     found = 0
+    new_album_ids: Set[int] = set()
+    new_artist_ids: Set[int] = set()
 
     VIDEO_EXTENSIONS = {".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm"}
 
@@ -673,6 +683,9 @@ def scan(
             if local_artist:
                 conn.execute("UPDATE artists SET thumbnail_path = ? WHERE id = ?", (local_artist, art_id))
 
+        new_album_ids.add(alb_id)
+        new_artist_ids.add(art_id)
+
     # Recursive scan
     for dirpath, dirnames, filenames in os.walk(root):
         d = Path(dirpath)
@@ -705,6 +718,7 @@ def scan(
     conn.commit()
     conn.close()
     logging.info(f"Done. {found} tracks processed.")
+    return ScanResult(tracks_found=found, album_ids=new_album_ids, artist_ids=new_artist_ids)
 
 
 @app.command()
@@ -715,6 +729,11 @@ def refresh(
     ),
     execute: bool = typer.Option(False, "--execute", help="Apply changes (default: dry run)"),
     cover_limit: int = typer.Option(50, "--covers", help="Number of covers to download"),
+    all_artwork: bool = typer.Option(
+        False,
+        "--all-artwork",
+        help="Fetch artwork for all missing albums/artists, not just new additions from this run",
+    ),
 ) -> None:
     """Full library update: scan new files, clean names, sync folders, and fetch covers."""
     root = _music_root(root)
@@ -723,7 +742,7 @@ def refresh(
     
     # 1. Ingest (Scan for new tracks)
     logging.info("--- Step 1: Scanning for new tracks ---")
-    scan(root=root, library_name=None, new_only=True, verbose=False)
+    scan_result = scan(root=root, library_name=None, new_only=True, verbose=False)
     
     # 2. Sync (Clean names + Folder structure cleanup + Prune)
     logging.info("--- Step 2: Cleaning names and synchronizing folder structure ---")
@@ -731,15 +750,21 @@ def refresh(
     
     # 3. Fetch Covers & Artist Images
     if execute:
-        logging.info("--- Step 3: Fetching missing covers and artist images ---")
-        try:
-            download_covers(limit=cover_limit)
-        except Exception as e:
-            logging.error(f"Error downloading covers: {e}")
-        try:
-            download_artist_images(limit=cover_limit)
-        except Exception as e:
-            logging.error(f"Error downloading artist images: {e}")
+        album_ids = None if all_artwork else scan_result.album_ids
+        artist_ids = None if all_artwork else scan_result.artist_ids
+        scope = "all missing" if all_artwork else "new additions"
+        logging.info(f"--- Step 3: Fetching artwork for {scope} ---")
+        if not all_artwork and not scan_result.album_ids and not scan_result.artist_ids:
+            logging.info("No new albums or artists found — skipping artwork fetch.")
+        else:
+            try:
+                download_covers(limit=cover_limit, album_id=list(album_ids) if album_ids else None)
+            except Exception as e:
+                logging.error(f"Error downloading covers: {e}")
+            try:
+                download_artist_images(limit=cover_limit, artist_id=list(artist_ids) if artist_ids else None)
+            except Exception as e:
+                logging.error(f"Error downloading artist images: {e}")
     
     logging.info("✅ Refresh complete!")
 
@@ -1037,8 +1062,16 @@ def _clean(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 @app.command()
-def download_covers(limit: int = typer.Option(50, "--limit", help="Number of covers to download")):
+def download_covers(
+    limit: int = typer.Option(50, "--limit", help="Number of covers to download"),
+    album_id: Optional[List[int]] = typer.Option(
+        None,
+        "--album-id",
+        help="Only fetch covers for these album IDs (repeatable). Omit to process all missing.",
+    ),
+):
     """Attempt to download missing album covers from iTunes/Deezer/Bandcamp/MusicBrainz."""
+    album_ids = set(album_id) if album_id is not None else None
     import requests
     
     HEADERS = {"User-Agent": "Thrumaforge/1.0 ( music@thrumaforge.local )"}
@@ -1144,12 +1177,23 @@ def download_covers(limit: int = typer.Option(50, "--limit", help="Number of cov
         return None
 
     conn = get_db()
-    albums = conn.execute(
+    sql = (
         "SELECT a.id, a.title, ar.name, (SELECT file_path FROM tracks WHERE album_id = a.id LIMIT 1) as sample_path "
         "FROM albums a JOIN artists ar ON a.artist_id = ar.id "
-        "WHERE a.cover_path IS NULL OR a.cover_path = ''"
-    ).fetchall()
-    logging.info(f"{len(albums)} albums missing covers")
+        "WHERE (a.cover_path IS NULL OR a.cover_path = '')"
+    )
+    params: list = []
+    if album_ids is not None:
+        if not album_ids:
+            logging.info("No albums specified for cover fetch.")
+            conn.close()
+            return
+        placeholders = ",".join("?" * len(album_ids))
+        sql += f" AND a.id IN ({placeholders})"
+        params.extend(album_ids)
+    albums = conn.execute(sql, params).fetchall()
+    scope = f"{len(albums)} new albums" if album_ids is not None else f"{len(albums)} albums"
+    logging.info(f"{scope} missing covers")
     count = 0
     for row in albums:
         if count >= limit:
@@ -1266,8 +1310,16 @@ def _artist_dir(conn: sqlite3.Connection, artist_id: int) -> Optional[Path]:
 
 
 @app.command()
-def download_artist_images(limit: int = typer.Option(50, "--limit", help="Number of artist images to download")):
+def download_artist_images(
+    limit: int = typer.Option(50, "--limit", help="Number of artist images to download"),
+    artist_id: Optional[List[int]] = typer.Option(
+        None,
+        "--artist-id",
+        help="Only fetch images for these artist IDs (repeatable). Omit to process all missing.",
+    ),
+):
     """Attempt to download missing artist thumbnail images from Deezer."""
+    artist_ids = set(artist_id) if artist_id is not None else None
     import requests
     HEADERS = {"User-Agent": "Thrumaforge/1.0 ( music@thrumaforge.local )"}
 
@@ -1288,10 +1340,19 @@ def download_artist_images(limit: int = typer.Option(50, "--limit", help="Number
             return None
 
     conn = get_db()
-    artists = conn.execute(
-        "SELECT id, name FROM artists WHERE thumbnail_path IS NULL OR thumbnail_path = ''"
-    ).fetchall()
-    logging.info(f"{len(artists)} artists missing thumbnails")
+    sql = "SELECT id, name FROM artists WHERE (thumbnail_path IS NULL OR thumbnail_path = '')"
+    params: list = []
+    if artist_ids is not None:
+        if not artist_ids:
+            logging.info("No artists specified for image fetch.")
+            conn.close()
+            return
+        placeholders = ",".join("?" * len(artist_ids))
+        sql += f" AND id IN ({placeholders})"
+        params.extend(artist_ids)
+    artists = conn.execute(sql, params).fetchall()
+    scope = f"{len(artists)} new artists" if artist_ids is not None else f"{len(artists)} artists"
+    logging.info(f"{scope} missing thumbnails")
     count = 0
     for row in artists:
         if count >= limit:
