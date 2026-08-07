@@ -260,7 +260,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const audio = new Audio();
-    audio.volume = volume;
+    audio.volume = volumeRef.current;
     audio.crossOrigin = "anonymous";
     audioRef.current = audio;
 
@@ -482,7 +482,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       audio.src = "";
       audioRef.current = null;
     };
-  }, [volume]);
+  }, []);
 
   useEffect(() => {
     try {
