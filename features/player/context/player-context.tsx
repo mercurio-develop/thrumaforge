@@ -20,7 +20,7 @@ interface PlayerContextType {
   isLooping: boolean;
   toggleLoop: () => void;
   volume: number;
-  setVolume: (v: number) => void;
+  setVolume: (v: number, options?: { persist?: boolean }) => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -75,10 +75,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setIsLooping(prev => !prev);
   }, []);
 
-  const setVolume = useCallback((v: number) => {
+  const setVolume = useCallback((v: number, options?: { persist?: boolean }) => {
     const clamped = Math.max(0, Math.min(1, v));
-    setVolumeState(clamped);
-    if (audioRef.current) audioRef.current.volume = clamped;
+    volumeRef.current = clamped;
+    const audio = audioRef.current;
+    if (audio) {
+      // Some browsers emit a spurious pause when mutating volume on a streaming element.
+      suppressPauseSyncRef.current = true;
+      audio.volume = clamped;
+      suppressPauseSyncRef.current = false;
+    }
+    if (options?.persist !== false) {
+      setVolumeState(clamped);
+    }
   }, []);
 
   const nextTrack = useCallback(() => {
@@ -227,10 +236,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }
     }, 10000);
   }, [queue]);
-
-  useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = volume;
-  }, [volume]);
 
   useEffect(() => {
     if (!currentTrack || !("mediaSession" in navigator)) return;
@@ -416,6 +421,13 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     const handlePause = () => {
       if (suppressPauseSyncRef.current) return;
+
+      // Ignore spurious pauses (e.g. volume slider on streaming audio) while playback is intended.
+      if (isPlayingRef.current) {
+        audio.play().catch(() => setIsPlaying(false));
+        return;
+      }
+
       setIsPlaying(false);
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
       releaseWakeLock();
@@ -508,7 +520,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           setProgress(parsed.progress || 0);
           progressRef.current = parsed.progress || 0;
           setIsLooping(!!parsed.isLooping);
-          if (parsed.volume !== undefined) setVolumeState(parsed.volume);
+          if (parsed.volume !== undefined) setVolume(parsed.volume);
           setContext(parsed.context || null);
           initialProgressRef.current = parsed.progress || 0;
         }

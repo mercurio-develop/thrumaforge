@@ -31,9 +31,13 @@ export function TrackPlayer() {
   } = usePlayer();
 
   const [localProgress, setLocalProgress] = useState<number | null>(null);
+  const [localVolume, setLocalVolume] = useState<number | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const mobileRangeRef = useRef<HTMLInputElement>(null);
   const desktopRangeRef = useRef<HTMLInputElement>(null);
+  const volumeRangeRef = useRef<HTMLInputElement>(null);
+
+  const displayVolume = localVolume !== null ? localVolume : volume;
 
   const displayProgress = localProgress !== null ? localProgress : progress;
 
@@ -43,6 +47,12 @@ export function TrackPlayer() {
       if (desktopRangeRef.current) desktopRangeRef.current.value = String(progress);
     }
   }, [progress, localProgress, duration]);
+
+  useLayoutEffect(() => {
+    if (localVolume === null && volumeRangeRef.current) {
+      volumeRangeRef.current.value = String(volume);
+    }
+  }, [volume, localVolume]);
 
   useEffect(() => {
     setLocalProgress(null);
@@ -272,14 +282,37 @@ export function TrackPlayer() {
           {/* Right: Volume & Info */}
           <div className="flex items-center gap-6 justify-end">
             <div className="flex items-center gap-3 bg-muted/20 px-4 py-2.5 rounded-full border border-primary/5">
-              <button onClick={() => setVolume(volume === 0 ? 1 : 0)}
+              <button onClick={() => {
+                  const next = displayVolume === 0 ? 1 : 0;
+                  setLocalVolume(null);
+                  setVolume(next);
+                }}
                 className="text-muted-foreground hover:text-primary transition-colors shrink-0"
-                title={volume === 0 ? "Unmute" : "Mute"}>
-                {volume === 0 ? <VolumeX className="h-3.5 w-3.5" /> : volume < 0.5 ? <Volume1 className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                title={displayVolume === 0 ? "Unmute" : "Mute"}>
+                {displayVolume === 0 ? <VolumeX className="h-3.5 w-3.5" /> : displayVolume < 0.5 ? <Volume1 className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
               </button>
-              <input type="range" min={0} max={1} step={0.01} value={volume}
-                onChange={(e) => setVolume(parseFloat(e.target.value))}
-                className="w-24 h-[3px] rounded-full cursor-pointer accent-primary bg-zinc-800 appearance-none hover:h-[4px] transition-all" />
+              <input
+                ref={volumeRangeRef}
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={displayVolume}
+                onChange={(e) => {
+                  const next = parseFloat(e.target.value);
+                  setLocalVolume(next);
+                  setVolume(next, { persist: false });
+                }}
+                onPointerUp={() => {
+                  if (localVolume !== null) setVolume(localVolume);
+                  setLocalVolume(null);
+                }}
+                onPointerCancel={() => {
+                  if (localVolume !== null) setVolume(localVolume);
+                  setLocalVolume(null);
+                }}
+                className="w-24 h-[3px] rounded-full cursor-pointer accent-primary bg-zinc-800 appearance-none hover:h-[4px] transition-all"
+              />
             </div>
             <div className="flex flex-col items-end gap-1 border-l border-primary/10 pl-6 h-10 justify-center">
               <FormatBadge format={currentTrack.format} className="opacity-40 scale-75 origin-right" />
