@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { COOKIE_NAME, verifySession } from "@/lib/session";
+import { COOKIE_NAME, verifySession, getIsAdminFromToken } from "@/lib/session";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -14,26 +14,17 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. Public portals — no session required
-  if (
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/api/webhooks") ||
-    pathname.startsWith("/api/stream") ||
-    pathname.startsWith("/api/cover") ||
-    (pathname.startsWith("/api/artists") && pathname.endsWith("/thumbnail"))
-  ) {
-    return NextResponse.next();
+  // 2. Administrative portals — require admin session
+  if (pathname.startsWith("/admin")) {
+    const token = req.cookies.get(COOKIE_NAME)?.value;
+    if (!token || !(await verifySession(token)) || !getIsAdminFromToken(token)) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/login";
+      return NextResponse.redirect(url);
+    }
   }
 
-  // 3. Check for library session (the front gate)
-  const token = req.cookies.get(COOKIE_NAME)?.value;
-
-  if (!token || !(await verifySession(token))) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
-  }
-
+  // 3. All other portals, playback, and browsing are open for LAN
   return NextResponse.next();
 }
 

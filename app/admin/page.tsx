@@ -6,7 +6,7 @@ export default async function AdminPage() {
   try {
     await requireAdmin();
   } catch (err) {
-    redirect("/");
+    redirect("/login");
   }
 
   return (

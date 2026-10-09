@@ -43,7 +43,8 @@ export function Navbar() {
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    localStorage.removeItem("thrumaforge-admin");
+    window.location.href = "/";
   }
 
   return (
@@ -86,6 +87,17 @@ export function Navbar() {
                 <span className="text-[9px] font-black uppercase tracking-widest">Exit Admin</span>
               </button>
             </>
+          )}
+
+          {mounted && !canBeAdmin && (
+            <Link
+              href="/login"
+              title="Admin Login"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-muted-foreground opacity-60 hover:opacity-100 transition-all hover:bg-primary/5 hover:text-primary text-[9px] font-black uppercase tracking-widest border border-border/10"
+            >
+              <Shield className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Admin</span>
+            </Link>
           )}
 
           {mounted && !isAdmin && canBeAdmin && (
@@ -138,15 +150,17 @@ export function Navbar() {
             </Link>
           </div>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleLogout}
-            title="Log out"
-            className="h-9 w-9 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-40 hover:opacity-100"
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
+          {mounted && canBeAdmin && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleLogout}
+              title="Log out"
+              className="h-9 w-9 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-40 hover:opacity-100"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </div>
     </nav>
