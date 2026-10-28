@@ -19,7 +19,7 @@ class ScanResult:
     artist_ids: Set[int] = field(default_factory=set)
 
 def backup_db():
-    db_path = Path("music.db")
+    db_path = DB_PATH
     if db_path.exists():
         backup_dir = Path("backups")
         backup_dir.mkdir(exist_ok=True)
@@ -35,9 +35,26 @@ app = typer.Typer(help="Thrumaforge music library CLI")
 
 AUDIO_EXTENSIONS = {".flac", ".mp3", ".aac", ".m4a", ".ogg", ".opus", ".wav", ".alac", ".wv", ".ape"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
-DB_PATH = Path(__file__).parent / "music.db"
 PUBLIC_COVERS = Path(__file__).parent / "public" / "covers"
 DEFAULT_MUSIC_PATH = Path("/media/tushita/TUSHITA_W11_DATA/music")
+
+
+def _load_dotenv(path: Path = Path(__file__).parent / ".env") -> None:
+    if not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.removeprefix("export ").split("=", 1)
+        key = key.strip()
+        if not os.environ.get(key):
+            os.environ[key] = value.strip().strip("'\"")
+
+
+_load_dotenv()
+
+DB_PATH = Path(os.getenv("DB_PATH") or Path(__file__).parent / "data" / "music.db")
 
 
 def _music_root(root: Optional[Path] = None) -> Path:
@@ -59,6 +76,7 @@ logging.basicConfig(
 # ---------------------------------------------------------------------------
 
 def get_db() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")

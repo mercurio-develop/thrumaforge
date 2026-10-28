@@ -18,6 +18,7 @@
 /public/images/artists/
 
 # database
+/data/
 music.db
 music.db-shm
 music.db-wal

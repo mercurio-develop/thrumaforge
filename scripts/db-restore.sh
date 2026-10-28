@@ -5,6 +5,7 @@ if [ -f .env ]; then
   export $(grep -v '^#' .env | xargs)
 fi
 
+DB_FILE="${DB_PATH:-data/music.db}"
 BACKUP_FILE=$1
 
 if [ -z "$BACKUP_FILE" ]; then
@@ -19,23 +20,24 @@ if [ ! -f "$BACKUP_FILE" ]; then
 fi
 
 echo "Restoring database from ${BACKUP_FILE}..."
+mkdir -p "$(dirname "$DB_FILE")"
 
 # Back up current db just in case
-if [ -f music.db ]; then
-  mv music.db music.db.bak
+if [ -f "$DB_FILE" ]; then
+  mv "$DB_FILE" "$DB_FILE.bak"
 fi
 
-# Copy the backup file to music.db
-cp "$BACKUP_FILE" music.db
+# Copy the backup file to the database path
+cp "$BACKUP_FILE" "$DB_FILE"
 
 if [ $? -eq 0 ]; then
-  echo "✅ Restore complete! (Previous DB saved as music.db.bak)"
+  echo "✅ Restore complete! (Previous DB saved as $DB_FILE.bak)"
   # Clean WAL files if they exist
-  rm -f music.db-shm music.db-wal
+  rm -f "$DB_FILE-shm" "$DB_FILE-wal"
 else
   echo "❌ Restore failed! Reverting backup..."
-  if [ -f music.db.bak ]; then
-    mv music.db.bak music.db
+  if [ -f "$DB_FILE.bak" ]; then
+    mv "$DB_FILE.bak" "$DB_FILE"
   fi
   exit 1
 fi

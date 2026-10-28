@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 source .env.local
 
 # Kill existing
-fuser -k 3000/tcp 2>/dev/null || true
+fuser -k 4444/tcp 2>/dev/null || true
 pkill -f cloudflared 2>/dev/null || true
 sleep 2
 
@@ -16,14 +16,14 @@ cp -r public .next/standalone/dev/music-tracker/public
 
 # Start app
 APP_SECRET="$APP_SECRET" APP_PASSWORD="$APP_PASSWORD" \
-PORT=3000 HOSTNAME=0.0.0.0 \
+PORT=4444 HOSTNAME=0.0.0.0 \
 node .next/standalone/dev/music-tracker/server.js > next.log 2>&1 &
 echo "Server PID: $!"
 sleep 3
 
 # Start tunnel
 CLOUDFLARED_BIN="${CLOUDFLARED_PATH:-cloudflared}"
-$CLOUDFLARED_BIN tunnel --url http://localhost:3000 > cf.log 2>&1 &
+$CLOUDFLARED_BIN tunnel --url http://localhost:4444 > cf.log 2>&1 &
 echo "Cloudflared PID: $!"
 sleep 8
 

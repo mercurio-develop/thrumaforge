@@ -9,23 +9,22 @@ services:
       - 1.1.1.1
       - 8.8.8.8
     ports:
-      - "6666:3000"
+      - "4444:3000"
     volumes:
       # Music library — read-only mount (set MUSIC_PATH in .env)
       - ${MUSIC_PATH:-/mnt/music}:${MUSIC_PATH:-/mnt/music}:ro
-      # SQLite database — persisted on host (all 3 WAL files needed)
-      - ./music.db:/app/music.db
-      - ./music.db-shm:/app/music.db-shm
-      - ./music.db-wal:/app/music.db-wal
+      # SQLite database — mount the folder, since SQLite deletes its -shm/-wal files on close
+      - ./data:/app/data
       # Artist thumbnails uploaded via the app
       - ./public/images/artists:/app/public/images/artists
     environment:
       - NODE_ENV=production
+      - DB_PATH=/app/data/music.db
       - APP_SECRET=${APP_SECRET}
       - APP_PASSWORD=${APP_PASSWORD}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000/login"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -33,6 +32,7 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: cloudflared
+    profiles: ["tunnel"]
     dns:
       - 192.168.0.1
       - 1.1.1.1
@@ -40,6 +40,6 @@ services:
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
-      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       - thrumaforge

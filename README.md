@@ -48,7 +48,7 @@ Open `.env` and fill in the required fields:
 *   `MUSIC_PATH`: Absolute path to your local music library (e.g. `/media/user/music`).
 
 ### 3. Scan & Populate Library
-Run the Python scanner command to build the local SQLite database (`music.db`):
+Run the Python scanner command to build the local SQLite database (`data/music.db`, override with `DB_PATH`):
 ```bash
 # Set up database and scan
 npm run scan
@@ -59,14 +59,14 @@ npm run scan
 ```bash
 npm run dev
 ```
-Open [http://localhost:3003](http://localhost:3003) to explore the library.
+Open [http://localhost:4444](http://localhost:4444) to explore the library.
 
 ---
 
 ## 📜 CLI Commands Reference
 
 ### npm Scripts
-*   **`npm run dev`**: Runs Next.js development server on port 3003.
+*   **`npm run dev`**: Runs Next.js development server on port 4444.
 *   **`npm run build`**: Compiles production standalone build.
 *   **`npm run scan`**: Indexes the path defined in `MUSIC_PATH` env var.
 *   **`npm run refresh`**: Runs a full refresh (scan new files, sync tags, update cover art).
@@ -84,6 +84,6 @@ Run `python3 music_cli.py --help` to check all CLI utility options:
 
 ## 🔒 Security Practices
 
-*   **Secrets & Backups**: `.env`, `.env.local`, SQLite databases (`music.db*`), logs (`*.log`), and database backups (`/backups`) are strictly Git-ignored to prevent leaks.
+*   **Secrets & Backups**: `.env`, `.env.local`, SQLite databases (`data/`, `music.db*`), logs (`*.log`), and database backups (`/backups`) are strictly Git-ignored to prevent leaks.
 *   **Server Actions**: All mutation operations use Next.js Server Actions backed by authorization hooks (`requireGate()` / `requireAdmin()`).
 *   **IDE Settings**: IDE configuration directories (`.idea/`, `.vscode/`) are ignored to keep the commit tree clean.

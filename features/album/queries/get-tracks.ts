@@ -9,7 +9,7 @@ export function getTracks(albumId: number): Track[] {
        JOIN albums al ON al.id = t.album_id
        JOIN artists ar ON ar.id = al.artist_id
        WHERE t.album_id = ? AND t.title NOT LIKE '._%'
-       ORDER BY t.track_no ASC, t.title ASC`
+       ORDER BY COALESCE(t.disc_no, 1) ASC, t.track_no ASC, t.title ASC`
     )
     .all(albumId) as Track[];
 }

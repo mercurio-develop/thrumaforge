@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import fs from "fs";
 import path from "path";
 import { Artist, Album, Track, Playlist, PlaylistTrack } from "./types";
 
@@ -6,7 +7,8 @@ let db: Database.Database | null = null;
 
 export function getDb(): Database.Database {
   if (!db) {
-    const dbPath = path.join(process.cwd(), "music.db");
+    const dbPath = process.env.DB_PATH || path.join(process.cwd(), "data", "music.db");
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     db = new Database(dbPath, { readonly: false });
     db.pragma("foreign_keys = ON");
     db.pragma("journal_mode = WAL");

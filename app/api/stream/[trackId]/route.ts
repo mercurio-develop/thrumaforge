@@ -112,10 +112,11 @@ export async function GET(
   if (rangeHeader) {
     const parts = rangeHeader.replace(/bytes=/, "").split("-");
     const start = parseInt(parts[0], 10);
-    const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+    // Clients may ask past EOF on the last chunk; clamp instead of failing the end of the song.
+    const end = Math.min(parts[1] ? parseInt(parts[1], 10) : fileSize - 1, fileSize - 1);
     
     // Validate range
-    if (start >= fileSize || end >= fileSize || start > end) {
+    if (isNaN(start) || start >= fileSize || start > end) {
       return new NextResponse(null, {
         status: 416,
         headers: { "Content-Range": `bytes */${fileSize}` },

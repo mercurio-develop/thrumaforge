@@ -2,17 +2,18 @@
 # Ensure backups directory exists
 mkdir -p backups
 
+DB_FILE="${DB_PATH:-data/music.db}"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 BACKUP_FILE="backups/music_backup_${TIMESTAMP}.db"
 
 echo "Backing up SQLite database to ${BACKUP_FILE}..."
 
-if [ -f music.db ]; then
+if [ -f "$DB_FILE" ]; then
   # Use sqlite3 to perform online backup if possible (safer for active WAL mode)
   if command -v sqlite3 &> /dev/null; then
-    sqlite3 music.db ".backup '${BACKUP_FILE}'"
+    sqlite3 "$DB_FILE" ".backup '${BACKUP_FILE}'"
   else
-    cp music.db "${BACKUP_FILE}"
+    cp "$DB_FILE" "${BACKUP_FILE}"
   fi
   
   if [ $? -eq 0 ]; then
@@ -23,6 +24,6 @@ if [ -f music.db ]; then
     exit 1
   fi
 else
-  echo "❌ Error: music.db not found in the current directory."
+  echo "❌ Error: $DB_FILE not found."
   exit 1
 fi
